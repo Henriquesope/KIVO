@@ -46,16 +46,18 @@ frontend/              # etapa 6
 | coluna | tipo | observação |
 | --- | --- | --- |
 | data | datetime | |
-| descricao | str | texto original do banco |
+| descricao | str | texto do banco; na Nubank conta, rótulo curto + nome (`Pix enviado - FULANO`) |
 | valor | float | sempre positivo |
 | tipo | str | `saida` ou `entrada` |
 | banco | str | `nubank_cartao`, `nubank_conta`, `mercadopago` |
 | categoria | str | preenchida a partir da etapa 2 |
+| parcela_atual | Int64 | adicionada na etapa 2; vazia se não for parcela |
+| parcela_total | Int64 | adicionada na etapa 2; vazia se não for parcela |
 
 ## Formatos dos bancos (pegadinhas)
 
 - **Nubank cartão:** `date,title,amount`, data ISO (`2026-11-05`). Compra vem **positiva**; pagamento e estorno vêm **negativos**.
-- **Nubank conta:** `Data,Valor,Identificador,Descrição`, data `dd/mm/aaaa`, valor com ponto decimal. Gasto vem **negativo**. A descrição tem prefixo (`Compra no débito - `, `Pagamento de boleto efetuado - `, `Transferência enviada pelo Pix - NOME - CPF mascarado - BANCO...`): extrair só o nome do estabelecimento ou pessoa.
+- **Nubank conta:** `Data,Valor,Identificador,Descrição`, data `dd/mm/aaaa`, valor com ponto decimal. Gasto vem **negativo**. A descrição tem prefixo (`Compra no débito - `, `Pagamento de boleto efetuado - `, `Transferência enviada pelo Pix - NOME - CPF mascarado - BANCO...`): trocar o prefixo por um rótulo curto (`Pix enviado`, `Pix recebido`, `Débito`, `Boleto`) e manter só o nome do estabelecimento ou pessoa, sem CPF nem dados bancários.
 - **Mercado Pago:** separador `;`, data `dd-mm-aaaa`, valor brasileiro (`1.234,56`). O arquivo começa com um bloco de saldo (`INITIAL_BALANCE;...`), uma linha vazia e só depois o cabeçalho real (`RELEASE_DATE;TRANSACTION_TYPE;REFERENCE_ID;TRANSACTION_NET_AMOUNT;PARTIAL_BALANCE`). **Formato aproximado:** confirmar com um export real antes de fechar o leitor.
 - Detectar o banco pelo cabeçalho, não pelo nome do arquivo.
 

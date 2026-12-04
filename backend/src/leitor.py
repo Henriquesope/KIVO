@@ -9,15 +9,14 @@ CABECALHO_NUBANK_CARTAO = "date,title,amount"
 CABECALHO_NUBANK_CONTA = "data,valor,identificador,descrição"
 CABECALHO_MERCADOPAGO = "RELEASE_DATE;"
 
-# Nesses prefixos o nome vem logo depois e o resto é CPF/CNPJ e dados bancários.
-PREFIXOS_COM_DOCUMENTO = (
-    "Transferência enviada pelo Pix",
-    "Transferência recebida pelo Pix",
-)
-PREFIXOS_SIMPLES = (
-    "Compra no débito",
-    "Pagamento de boleto efetuado",
-)
+PREFIXOS_CONTA = {
+    "Transferência enviada pelo Pix": "Pix enviado",
+    "Transferência recebida pelo Pix": "Pix recebido",
+    "Compra no débito": "Débito",
+    "Pagamento de boleto efetuado": "Boleto",
+}
+# No Pix, depois do nome vêm CPF/CNPJ e dados bancários, que são descartados.
+ROTULOS_COM_DOCUMENTO = {"Pix enviado", "Pix recebido"}
 
 
 def _ler_texto(caminho: Path) -> str:
@@ -53,11 +52,11 @@ def _montar(data, descricao, valor_com_sinal, saida_quando_negativo: bool, banco
 
 def _limpar_descricao_conta(descricao: str) -> str:
     partes = [p.strip() for p in descricao.split(" - ")]
-    if len(partes) > 1 and partes[0] in PREFIXOS_COM_DOCUMENTO:
-        return partes[1]
-    if len(partes) > 1 and partes[0] in PREFIXOS_SIMPLES:
-        return " - ".join(partes[1:])
-    return descricao.strip()
+    rotulo = PREFIXOS_CONTA.get(partes[0])
+    if rotulo is None or len(partes) == 1:
+        return descricao.strip()
+    nome = partes[1] if rotulo in ROTULOS_COM_DOCUMENTO else " - ".join(partes[1:])
+    return f"{rotulo} - {nome}"
 
 
 def _ler_nubank_cartao(texto: str) -> pd.DataFrame:

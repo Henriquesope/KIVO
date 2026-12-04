@@ -68,14 +68,14 @@ def test_nubank_cartao_compra_e_saida_pagamento_e_estorno_sao_entrada():
     assert _linha(df, "Loja Exemplo - Parcela 3/10")["data"] == pd.Timestamp("2026-11-08")
 
 
-def test_nubank_conta_sinal_e_descricao_sem_prefixo():
+def test_nubank_conta_sinal_e_descricao_com_rotulo_curto():
     df = ler_extrato(EXEMPLOS / "nubank_conta_2026-10.csv")
-    assert _linha(df, "PADARIA DO BAIRRO")["tipo"] == "saida"
-    assert _linha(df, "COMPANHIA DE ENERGIA EXEMPLO")["tipo"] == "saida"
+    assert _linha(df, "Débito - PADARIA DO BAIRRO")["tipo"] == "saida"
+    assert _linha(df, "Boleto - COMPANHIA DE ENERGIA EXEMPLO")["tipo"] == "saida"
     assert _linha(df, "Pagamento de fatura")["valor"] == 850.30
-    pix_enviado = _linha(df, "FULANO DE TAL")
+    pix_enviado = _linha(df, "Pix enviado - FULANO DE TAL")
     assert (pix_enviado["tipo"], pix_enviado["valor"]) == ("saida", 1200.00)
-    pix_recebido = _linha(df, "EMPRESA FICTICIA LTDA")
+    pix_recebido = _linha(df, "Pix recebido - EMPRESA FICTICIA LTDA")
     assert (pix_recebido["tipo"], pix_recebido["data"]) == ("entrada", pd.Timestamp("2026-10-01"))
     assert not df["descricao"].str.contains("•|Agência|Compra no débito").any()
 
