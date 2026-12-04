@@ -8,6 +8,15 @@ COLUNAS = ["data", "descricao", "valor", "tipo", "banco", "categoria"]
 CABECALHO_NUBANK_CARTAO = "date,title,amount"
 CABECALHO_NUBANK_CONTA = "data,valor,identificador,descrição"
 CABECALHO_MERCADOPAGO = "RELEASE_DATE;"
+CABECALHO_INTER_CONTA = "data lançamento;histórico;descrição;valor;saldo"
+# O Inter abre o arquivo com título, conta, período e saldo antes do cabeçalho real.
+LINHAS_ANTES_DO_CABECALHO_INTER = 10
+
+ROTULOS_INTER = {
+    "compra no débito": "Débito",
+    "pix enviado": "Pix enviado",
+    "pix recebido": "Pix recebido",
+}
 
 PREFIXOS_CONTA = {
     "Transferência enviada pelo Pix": "Pix enviado",
@@ -34,6 +43,8 @@ def _detectar_banco(linhas: list[str]) -> str:
         return "nubank_conta"
     if primeira.startswith("INITIAL_BALANCE") or primeira.startswith(CABECALHO_MERCADOPAGO):
         return "mercadopago"
+    if _linha_do_cabecalho_inter(linhas) is not None:
+        return "inter_conta"
     raise ValueError(f"Formato de extrato não reconhecido. Cabeçalho: {primeira!r}")
 
 
@@ -103,6 +114,41 @@ def _ler_mercadopago(texto: str) -> pd.DataFrame:
     )
 
 
+def _linha_do_cabecalho_inter(linhas: list[str]) -> int | None:
+    for i, linha in enumerate(linhas[:LINHAS_ANTES_DO_CABECALHO_INTER]):
+        if linha.strip().lower() == CABECALHO_INTER_CONTA:
+            return i
+    return None
+
+
+def _sem_espacos_extras(texto) -> str:
+    return " ".join(str(texto).split()) if pd.notna(texto) else ""
+
+
+def _descricao_inter(historico, descricao) -> str:
+    tipo = _sem_espacos_extras(historico)
+    nome = _sem_espacos_extras(descricao)
+    rotulo = ROTULOS_INTER.get(tipo.lower(), tipo)
+    return f"{rotulo} - {nome}" if nome else rotulo
+
+
+def _ler_inter_conta(texto: str) -> pd.DataFrame:
+    linhas = texto.splitlines()
+    inicio = _linha_do_cabecalho_inter(linhas)
+    df = pd.read_csv(StringIO("\n".join(linhas[inicio:])), sep=";", dtype=str)
+    df.columns = [c.strip().lower() for c in df.columns]
+    df = df.dropna(subset=["data lançamento"])
+    descricao = pd.Series(
+        [_descricao_inter(h, d) for h, d in zip(df["histórico"], df["descrição"])], index=df.index)
+    return _montar(
+        data=pd.to_datetime(df["data lançamento"].str.strip(), format="%d/%m/%Y"),
+        descricao=descricao,
+        valor_com_sinal=_valor_brasileiro(df["valor"]),
+        saida_quando_negativo=True,
+        banco="inter_conta",
+    )
+
+
 def ler_extrato(caminho: str | Path) -> pd.DataFrame:
     return ler_bytes(Path(caminho).read_bytes())
 
@@ -114,6 +160,8 @@ def ler_bytes(conteudo: bytes) -> pd.DataFrame:
         df = _ler_nubank_cartao(texto)
     elif banco == "nubank_conta":
         df = _ler_nubank_conta(texto)
+    elif banco == "inter_conta":
+        df = _ler_inter_conta(texto)
     else:
         df = _ler_mercadopago(texto)
     return df.reset_index(drop=True)

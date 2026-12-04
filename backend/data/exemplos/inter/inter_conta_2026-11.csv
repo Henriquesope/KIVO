@@ -1,0 +1,12 @@
+ Extrato Conta Corrente
+Conta ;000000000
+Período ;01/11/2026 a 30/11/2026
+Saldo ;1.254,10
+
+Data Lançamento;Histórico;Descrição;Valor;Saldo
+28/11/2026;Compra no débito;Padaria Ficticia      Santo Andre  Bra;-12,50;1.254,10
+25/11/2026;Pix enviado ;Fulano de Tal;-150,00;1.266,60
+20/11/2026;Compra - crédito debitado;Loja Exemplo Online;-89,90;1.416,60
+15/11/2026;Deb Pag Seguro Pix;Seguro Pix Exemplo;-3,49;1.506,50
+10/11/2026;Pix recebido ;Empresa Ficticia Ltda;1.500,00;1.509,99
+05/11/2026;Compra no débito;Supermercado Exemplo  Sao Paulo  Bra;-245,30;9,99

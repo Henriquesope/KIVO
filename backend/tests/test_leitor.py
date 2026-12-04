@@ -16,6 +16,8 @@ ESPERADO = {
     "nubank_conta_2026-10.csv": ("nubank_conta", 5, 4, 1),
     "nubank_conta_2026-11.csv": ("nubank_conta", 6, 4, 2),
     "mercadopago_2026-11.csv": ("mercadopago", 5, 3, 2),
+    # Em subpasta para não mudar os totais dos outros testes; ler_varios não entra nela.
+    "inter/inter_conta_2026-11.csv": ("inter_conta", 6, 5, 1),
 }
 
 
@@ -115,6 +117,40 @@ def test_mercadopago_sem_cabecalho_real_da_erro():
         ler_bytes(b"INITIAL_BALANCE;CREDITS;DEBITS;FINAL_BALANCE\n1,00;0,00;0,00;1,00\n")
 
 
+def test_inter_conta_descricao_valor_e_sinal():
+    df = ler_extrato(EXEMPLOS / "inter" / "inter_conta_2026-11.csv")
+    assert df["descricao"].tolist() == [
+        "Débito - Padaria Ficticia Santo Andre Bra",
+        "Pix enviado - Fulano de Tal",
+        "Compra - crédito debitado - Loja Exemplo Online",
+        "Deb Pag Seguro Pix - Seguro Pix Exemplo",
+        "Pix recebido - Empresa Ficticia Ltda",
+        "Débito - Supermercado Exemplo Sao Paulo Bra",
+    ]
+    recebido = _linha(df, "Pix recebido - Empresa Ficticia Ltda")
+    assert (recebido["tipo"], recebido["valor"]) == ("entrada", 1500.00)
+    enviado = _linha(df, "Pix enviado - Fulano de Tal")
+    assert (enviado["tipo"], enviado["valor"], enviado["data"]) == (
+        "saida", 150.00, pd.Timestamp("2026-11-25"))
+
+
+def test_inter_detectado_pelo_cabecalho_mesmo_em_latin1(tmp_path):
+    conteudo = (EXEMPLOS / "inter" / "inter_conta_2026-11.csv").read_text(encoding="utf-8")
+    renomeado = tmp_path / "extrato.csv"
+    renomeado.write_bytes(conteudo.encode("latin-1"))
+    df = ler_extrato(renomeado)
+    assert (df["banco"] == "inter_conta").all()
+    assert df["descricao"].iloc[0] == "Débito - Padaria Ficticia Santo Andre Bra"
+
+
+def test_inter_sem_descricao_fica_so_com_o_tipo():
+    conteudo = (
+        "Data Lançamento;Histórico;Descrição;Valor;Saldo\n"
+        "01/11/2026;Tarifa;;-5,00;10,00\n"
+    )
+    assert ler_bytes(conteudo.encode("utf-8"))["descricao"].tolist() == ["Tarifa"]
+
+
 def test_formato_desconhecido_da_erro(tmp_path):
     arquivo = tmp_path / "outro.csv"
     arquivo.write_text("foo,bar\n1,2\n", encoding="utf-8")
@@ -124,7 +160,8 @@ def test_formato_desconhecido_da_erro(tmp_path):
 
 def test_ler_varios_junta_todos_os_arquivos():
     df = ler_varios(EXEMPLOS)
-    assert len(df) == sum(linhas for _, linhas, _, _ in ESPERADO.values())
+    da_pasta = [v for nome, v in ESPERADO.items() if "/" not in nome]
+    assert len(df) == sum(linhas for _, linhas, _, _ in da_pasta)
     assert set(df["banco"]) == {"nubank_cartao", "nubank_conta", "mercadopago"}
     assert list(df.columns) == COLUNAS
     assert df["data"].is_monotonic_increasing
