@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from src.leitor import COLUNAS, ler_extrato, ler_varios
+from src.leitor import COLUNAS, ler_bytes, ler_extrato, ler_varios
 
 EXEMPLOS = Path(__file__).resolve().parent.parent / "data" / "exemplos"
 
@@ -96,6 +96,23 @@ def test_detecta_pelo_cabecalho_e_nao_pelo_nome(tmp_path):
     renomeado = tmp_path / "extrato_qualquer.csv"
     renomeado.write_bytes((EXEMPLOS / "mercadopago_2026-11.csv").read_bytes())
     assert (ler_extrato(renomeado)["banco"] == "mercadopago").all()
+
+
+@pytest.mark.parametrize("arquivo", ESPERADO)
+def test_ler_bytes_igual_a_ler_extrato(arquivo):
+    caminho = EXEMPLOS / arquivo
+    pd.testing.assert_frame_equal(ler_bytes(caminho.read_bytes()), ler_extrato(caminho))
+
+
+def test_le_arquivo_em_latin1():
+    conteudo = "Data,Valor,Identificador,Descrição\n01/11/2026,-10.00,x,Compra no débito - AÇOUGUE\n"
+    df = ler_bytes(conteudo.encode("latin-1"))
+    assert df["descricao"].tolist() == ["Débito - AÇOUGUE"]
+
+
+def test_mercadopago_sem_cabecalho_real_da_erro():
+    with pytest.raises(ValueError, match="RELEASE_DATE"):
+        ler_bytes(b"INITIAL_BALANCE;CREDITS;DEBITS;FINAL_BALANCE\n1,00;0,00;0,00;1,00\n")
 
 
 def test_formato_desconhecido_da_erro(tmp_path):

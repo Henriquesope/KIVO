@@ -2,6 +2,7 @@ backend/.venv/
 backend/data/raw/
 backend/saida/
 backend/data/rotulados.csv
+backend/data/gastos.db
 backend/modelos/
 .env
 node_modules/

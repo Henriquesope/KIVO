@@ -19,11 +19,11 @@ PREFIXOS_CONTA = {
 ROTULOS_COM_DOCUMENTO = {"Pix enviado", "Pix recebido"}
 
 
-def _ler_texto(caminho: Path) -> str:
+def _decodificar(conteudo: bytes) -> str:
     try:
-        return caminho.read_text(encoding="utf-8-sig")
+        return conteudo.decode("utf-8-sig")
     except UnicodeDecodeError:
-        return caminho.read_text(encoding="latin-1")
+        return conteudo.decode("latin-1")
 
 
 def _detectar_banco(linhas: list[str]) -> str:
@@ -89,7 +89,9 @@ def _valor_brasileiro(serie: pd.Series) -> pd.Series:
 
 def _ler_mercadopago(texto: str) -> pd.DataFrame:
     linhas = texto.splitlines()
-    inicio = next(i for i, l in enumerate(linhas) if l.startswith(CABECALHO_MERCADOPAGO))
+    inicio = next((i for i, l in enumerate(linhas) if l.startswith(CABECALHO_MERCADOPAGO)), None)
+    if inicio is None:
+        raise ValueError("Extrato do Mercado Pago sem a linha de cabeçalho RELEASE_DATE")
     df = pd.read_csv(StringIO("\n".join(linhas[inicio:])), sep=";", dtype=str)
     df = df.dropna(subset=["RELEASE_DATE"])
     return _montar(
@@ -102,7 +104,11 @@ def _ler_mercadopago(texto: str) -> pd.DataFrame:
 
 
 def ler_extrato(caminho: str | Path) -> pd.DataFrame:
-    texto = _ler_texto(Path(caminho))
+    return ler_bytes(Path(caminho).read_bytes())
+
+
+def ler_bytes(conteudo: bytes) -> pd.DataFrame:
+    texto = _decodificar(conteudo)
     banco = _detectar_banco(texto.splitlines())
     if banco == "nubank_cartao":
         df = _ler_nubank_cartao(texto)

@@ -56,9 +56,26 @@ def gerar_para_rotular(df: pd.DataFrame, caminho=ROTULADOS_PADRAO) -> tuple[pd.D
     novas["categoria"] = novas["categoria_regra"]
 
     tabela = pd.concat([antigas[COLUNAS_ROTULADOS], novas[COLUNAS_ROTULADOS]], ignore_index=True)
+    _salvar_rotulados(tabela, caminho)
+    return tabela, len(novas)
+
+
+def registrar_correcao(descricao: str, categoria: str, caminho=ROTULADOS_PADRAO) -> None:
+    """Grava a categoria certa de uma descrição; se ela já estiver no arquivo, atualiza."""
+    caminho = Path(caminho)
+    tabela = carregar_rotulados(caminho) if caminho.exists() else pd.DataFrame(columns=COLUNAS_ROTULADOS)
+    mesma = tabela["descricao"].map(normalizar) == normalizar(descricao)
+    if mesma.any():
+        tabela.loc[mesma, "categoria"] = categoria
+    else:
+        nova = {"descricao": descricao, "categoria_regra": classificar(descricao), "categoria": categoria}
+        tabela = pd.concat([tabela, pd.DataFrame([nova])], ignore_index=True)
+    _salvar_rotulados(tabela[COLUNAS_ROTULADOS], caminho)
+
+
+def _salvar_rotulados(tabela: pd.DataFrame, caminho: Path) -> None:
     caminho.parent.mkdir(parents=True, exist_ok=True)
     tabela.to_csv(caminho, sep=SEPARADOR, index=False, encoding="utf-8-sig")
-    return tabela, len(novas)
 
 
 def criar_pipeline() -> Pipeline:

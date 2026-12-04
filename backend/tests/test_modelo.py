@@ -12,6 +12,7 @@ from src.modelo import (
     classificar_com_modelo,
     gerar_para_rotular,
     main,
+    registrar_correcao,
     salvar_modelo,
     treinar,
 )
@@ -126,6 +127,19 @@ def test_gerar_para_rotular_mantem_correcoes(tmp_path, extratos):
     assert len(de_novo) == len(tabela)
     loja = de_novo[de_novo["descricao"].str.startswith("Loja Exemplo")].iloc[0]
     assert loja["categoria"] == "Compras"
+
+
+def test_registrar_correcao_cria_e_atualiza(tmp_path):
+    arquivo = tmp_path / "rotulados.csv"
+    registrar_correcao("Loja Exemplo - Parcela 3/10", "Compras", arquivo)
+    registrar_correcao("Doacao Ficticia", "Outros", arquivo)
+    # Mesma compra, outra parcela: atualiza a linha em vez de criar outra.
+    registrar_correcao("Loja Exemplo - Parcela 4/10", "Lazer", arquivo)
+    tabela = carregar_rotulados(arquivo)
+    assert tabela.to_dict("records") == [
+        {"descricao": "Loja Exemplo - Parcela 3/10", "categoria_regra": OUTROS, "categoria": "Lazer"},
+        {"descricao": "Doacao Ficticia", "categoria_regra": OUTROS, "categoria": "Outros"},
+    ]
 
 
 def test_comando_rotular(tmp_path, capsys):
