@@ -1,0 +1,73 @@
+# Organizador de Gastos
+
+App que importa extratos bancários em CSV, classifica cada gasto por categoria, detecta assinaturas e gastos recorrentes e mostra o resumo do mês num dashboard.
+
+Documentação completa e timeline: https://claude.ai/artifact/F3t3Zk1qXzKqkQoLkpT6FZ
+
+## Como trabalhamos
+
+- O Henrique define o que cada etapa faz e os critérios de pronto. O Claude escreve o código. O Henrique revisa e decide o que entra.
+- **Uma etapa por vez.** Não adiante etapas futuras nem crie arquivos que a etapa atual não pediu.
+- Antes de implementar, mostre um plano curto (arquivos, funções, decisões). Espere aprovação.
+- Ao terminar, explique em português o que foi feito, as decisões tomadas e como testar. Aponte qualquer ponto em que você ficou em dúvida.
+- Pergunte antes de adicionar uma dependência nova.
+- Commits pequenos, com mensagem em português (`feat: leitor do extrato Nubank`).
+
+## Ambiente
+
+- Windows, PowerShell. Use comandos compatíveis (ex.: `.venv\Scripts\Activate.ps1`, `python`, não `python3`).
+- Python 3.12+ com venv em `backend/.venv`.
+- Node LTS para o front-end.
+
+## Stack
+
+- **Back-end (`backend/`):** Python, pandas, scikit-learn, FastAPI + Uvicorn, SQLite, pytest.
+- **Front-end (`frontend/`):** React + Vite + TypeScript, Tailwind CSS, Recharts.
+- Gemini (`google-genai`) só como reforço na etapa 4, opcional.
+
+## Estrutura
+
+```
+backend/
+  data/raw/            # extratos reais (NUNCA commitar)
+  data/exemplos/       # extratos falsos para teste (pode commitar)
+  data/rotulados.csv   # categorias corrigidas, usadas no treino
+  src/leitor.py        # etapa 1
+  src/regras.py        # etapa 2
+  src/analise.py       # etapas 3 e 3B
+  src/modelo.py        # etapa 4
+  api.py               # etapa 5
+  tests/
+frontend/              # etapa 6
+```
+
+## Formato padrão (saída do leitor)
+
+| coluna | tipo | observação |
+| --- | --- | --- |
+| data | datetime | |
+| descricao | str | texto original do banco |
+| valor | float | sempre positivo |
+| tipo | str | `saida` ou `entrada` |
+| banco | str | `nubank_cartao`, `nubank_conta`, `mercadopago` |
+| categoria | str | preenchida a partir da etapa 2 |
+
+## Formatos dos bancos (pegadinhas)
+
+- **Nubank cartão:** `date,title,amount`, data ISO (`2026-11-05`). Compra vem **positiva**; pagamento e estorno vêm **negativos**.
+- **Nubank conta:** `Data,Valor,Identificador,Descrição`, data `dd/mm/aaaa`, valor com ponto decimal. Gasto vem **negativo**. A descrição tem prefixo (`Compra no débito - `, `Pagamento de boleto efetuado - `, `Transferência enviada pelo Pix - NOME - CPF mascarado - BANCO...`): extrair só o nome do estabelecimento ou pessoa.
+- **Mercado Pago:** separador `;`, data `dd-mm-aaaa`, valor brasileiro (`1.234,56`). O arquivo começa com um bloco de saldo (`INITIAL_BALANCE;...`), uma linha vazia e só depois o cabeçalho real (`RELEASE_DATE;TRANSACTION_TYPE;REFERENCE_ID;TRANSACTION_NET_AMOUNT;PARTIAL_BALANCE`). **Formato aproximado:** confirmar com um export real antes de fechar o leitor.
+- Detectar o banco pelo cabeçalho, não pelo nome do arquivo.
+
+## Regras de negócio
+
+- "Pagamento de fatura" (conta) e "Pagamento recebido" (cartão) são o mesmo dinheiro: categoria `Transferências` e fora do total de gastos, senão conta duas vezes.
+- Parcelas (`Parcela 3/10`): extrair parcela atual e total antes de normalizar a descrição.
+- Estorno reduz o gasto da categoria original.
+- Categorias: Alimentação, Mercado, Transporte, Moradia, Contas e Serviços, Assinaturas, Saúde, Educação, Lazer, Compras, Transferências, Outros.
+
+## Qualidade
+
+- Toda função de leitura e análise tem teste em `backend/tests/` usando os extratos de `data/exemplos/`.
+- Rode `pytest` antes de dizer que a etapa terminou.
+- Nada de chave de API no código: usar `.env` (no `.gitignore`).
