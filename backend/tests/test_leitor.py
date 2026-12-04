@@ -9,8 +9,10 @@ EXEMPLOS = Path(__file__).resolve().parent.parent / "data" / "exemplos"
 
 # arquivo -> (banco, linhas, saídas, entradas)
 ESPERADO = {
+    "nubank_cartao_2026-09.csv": ("nubank_cartao", 6, 5, 1),
     "nubank_cartao_2026-10.csv": ("nubank_cartao", 8, 7, 1),
     "nubank_cartao_2026-11.csv": ("nubank_cartao", 10, 8, 2),
+    "nubank_conta_2026-09.csv": ("nubank_conta", 4, 3, 1),
     "nubank_conta_2026-10.csv": ("nubank_conta", 5, 4, 1),
     "nubank_conta_2026-11.csv": ("nubank_conta", 6, 4, 2),
     "mercadopago_2026-11.csv": ("mercadopago", 5, 3, 2),

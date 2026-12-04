@@ -88,17 +88,17 @@ def test_aplicar_regras_nos_exemplos():
     assert df["categoria"].notna().all()
     assert (df["categoria"] != "").all()
     transferencias = df[df["descricao"].isin(["Pagamento recebido", "Pagamento de fatura"])]
-    assert len(transferencias) == 4
+    assert len(transferencias) == 6
     assert (transferencias["categoria"] == "Transferências").all()
 
 
 def test_resumo_outros_nos_exemplos():
     df = aplicar_regras(ler_varios(EXEMPLOS))
     resumo = resumo_outros(df)
-    # Só as duas parcelas da "Loja Exemplo" ficam sem categoria entre as 26 saídas.
-    assert resumo["quantidade"] == 2
-    assert resumo["total_saidas"] == 26
-    assert resumo["percentual"] == pytest.approx(100 * 2 / 26)
+    # Só as três parcelas da "Loja Exemplo" ficam sem categoria entre as 34 saídas.
+    assert resumo["quantidade"] == 3
+    assert resumo["total_saidas"] == 34
+    assert resumo["percentual"] == pytest.approx(100 * 3 / 34)
 
 
 def test_resumo_outros_ignora_entradas():
