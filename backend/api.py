@@ -3,11 +3,13 @@ from pathlib import Path
 from typing import Literal
 
 import pandas as pd
+from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from src import analise, banco
+from src.gemini import CACHE_PADRAO, classificar_com_gemini, criar_cliente
 from src.leitor import ler_bytes
 from src.modelo import (
     CATEGORIAS,
@@ -143,8 +145,13 @@ def _escolher_mes(df: pd.DataFrame, mes: str | None) -> pd.Period:
 
 
 def criar_app(
-    caminho_banco=BANCO_PADRAO, caminho_rotulados=ROTULADOS_PADRAO, caminho_modelo=MODELO_PADRAO
+    caminho_banco=BANCO_PADRAO,
+    caminho_rotulados=ROTULADOS_PADRAO,
+    caminho_modelo=MODELO_PADRAO,
+    cliente_gemini=None,
+    caminho_cache_gemini=CACHE_PADRAO,
 ) -> FastAPI:
+    """cliente_gemini=None deixa o Gemini desligado (é o padrão nos testes)."""
     app = FastAPI(
         title="Organizador de Gastos",
         description="Envie extratos CSV (Nubank cartão, Nubank conta, Mercado Pago) e veja o resumo do mês.",
@@ -153,10 +160,11 @@ def criar_app(
         CORSMiddleware, allow_origins=ORIGENS_FRONT, allow_methods=["*"], allow_headers=["*"])
 
     def classificar(df: pd.DataFrame) -> pd.DataFrame:
+        # Regras → modelo scikit-learn → Gemini; cada um só mexe no que o anterior deixou em Outros.
         df = aplicar_regras(df)
         if Path(caminho_modelo).exists():
             df = classificar_com_modelo(df, carregar_modelo(caminho_modelo))
-        return df
+        return classificar_com_gemini(df, cliente_gemini, caminho_cache_gemini)
 
     @app.get("/categorias", response_model=list[str], tags=["transações"])
     def listar_categorias():
@@ -229,4 +237,5 @@ def criar_app(
     return app
 
 
-app = criar_app()
+load_dotenv(BACKEND / ".env")
+app = criar_app(cliente_gemini=criar_cliente())
