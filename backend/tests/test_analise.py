@@ -257,6 +257,10 @@ def test_sem_alertas_nos_exemplos(df):
     assert alertas(df, "2026-11") == []
 
 
+def test_primeiro_mes_de_dados_nao_tem_assinatura_nova(df):
+    assert alertas(df, "2026-09") == []
+
+
 def test_script_mostra_recorrentes(tmp_path, capsys):
     main([str(EXEMPLOS), "--mes", "2026-11", "--saida", str(tmp_path)])
     saida = capsys.readouterr().out

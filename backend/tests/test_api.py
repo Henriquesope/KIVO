@@ -196,6 +196,15 @@ def test_corrigir_transacao_inexistente_da_404(com_dados):
     assert com_dados.patch("/transacoes/99999", json={"categoria": "Compras"}).status_code == 404
 
 
+# ---------- GET /categorias ----------
+
+def test_listar_categorias(cliente):
+    categorias = cliente.get("/categorias").json()
+    assert len(categorias) == 12
+    assert {"Alimentação", "Transferências", "Outros"} <= set(categorias)
+    assert categorias[-1] == "Outros"
+
+
 # ---------- CORS ----------
 
 def test_cors_libera_o_front(cliente):

@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-pagina: #f9f9f9;
+  --color-superficie: #ffffff;
+  --color-tinta: #191919;
+  --color-tinta-2: #666666;
+  --color-linha: #e7e7e7;
+  --color-eixo: #c2c2c2;
+  --color-serie-1: #257de0;
+  --color-positivo: #006c10;
+  --color-aviso: #fbb315;
+  --color-critico: #dc3c3d;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-pagina text-tinta antialiased;
+}

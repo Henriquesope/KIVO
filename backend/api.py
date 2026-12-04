@@ -158,6 +158,10 @@ def criar_app(
             df = classificar_com_modelo(df, carregar_modelo(caminho_modelo))
         return df
 
+    @app.get("/categorias", response_model=list[str], tags=["transações"])
+    def listar_categorias():
+        return CATEGORIAS
+
     @app.post("/extratos", response_model=ResultadoEnvio, status_code=201, tags=["extratos"])
     def enviar_extrato(arquivo: UploadFile = File(..., description="CSV exportado do banco")):
         """Lê o CSV, detecta o banco, classifica e salva. Lançamentos já salvos são ignorados."""

@@ -171,6 +171,9 @@ def alertas(df: pd.DataFrame, mes) -> list[str]:
             mensagens.append(
                 f"{cobrancas['descricao'].iloc[-1]} mudou de preço: {_reais(anterior)} → {_reais(atual)}")
 
+    # No primeiro mês de dados não há histórico: tudo pareceria "novo".
+    if not (df["data"].dt.to_period("M") < mes).any():
+        return mensagens
     vistas_antes = set(c.loc[c["mes"] < mes, "chave"])
     novas = do_mes[(do_mes["categoria"] == "Assinaturas") & ~do_mes["chave"].isin(vistas_antes)]
     for linha in novas.drop_duplicates("chave").itertuples():
