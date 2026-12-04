@@ -1,0 +1,63 @@
+﻿descricao;categoria_regra;categoria
+IFOOD *SUSHI DA VILA;Alimentação;Alimentação
+Restaurante Bom Prato;Alimentação;Alimentação
+Lanchonete do Ze;Alimentação;Alimentação
+Pastelaria Sabor Oriental;Outros;Alimentação
+Churrascaria Gaucha Ficticia;Outros;Alimentação
+Sorveteria Gelato;Outros;Alimentação
+Acai da Praca;Outros;Alimentação
+Supermercado Bom Preco;Mercado;Mercado
+Atacadao Ficticio;Mercado;Mercado
+Hortifruti Verde;Mercado;Mercado
+Sacolao Popular;Outros;Mercado
+Emporio Natural;Outros;Mercado
+Quitanda da Esquina;Outros;Mercado
+Uber *Trip Help;Transporte;Transporte
+99 *Corrida;Transporte;Transporte
+Posto Shell Centro;Transporte;Transporte
+Auto Posto Avenida;Transporte;Transporte
+Estacionamento Shopping;Transporte;Transporte
+Recarga Bilhete Unico;Outros;Transporte
+Pedagio Rodovia Ficticia;Outros;Transporte
+Aluguel Apartamento;Moradia;Moradia
+Condominio Edificio Exemplo;Moradia;Moradia
+Imobiliaria Ficticia;Outros;Moradia
+Enel Distribuicao;Contas e Serviços;Contas e Serviços
+Sabesp Conta Agua;Contas e Serviços;Contas e Serviços
+Vivo Fibra;Contas e Serviços;Contas e Serviços
+Claro Celular;Contas e Serviços;Contas e Serviços
+Comgas Gas Encanado;Contas e Serviços;Contas e Serviços
+Netflix.com;Assinaturas;Assinaturas
+Spotify Premium;Assinaturas;Assinaturas
+Disney Plus;Assinaturas;Assinaturas
+Apple.com/Bill;Outros;Assinaturas
+Google One Storage;Outros;Assinaturas
+Microsoft 365;Outros;Assinaturas
+Drogaria Sao Paulo;Saúde;Saúde
+Farmacia Popular;Saúde;Saúde
+Drogasil Filial 123;Saúde;Saúde
+Clinica Sorriso;Saúde;Saúde
+Laboratorio Exame Ficticio;Saúde;Saúde
+Smart Fit Mensalidade;Saúde;Saúde
+Alura Cursos;Educação;Educação
+Udemy Curso Python;Educação;Educação
+Livraria Cultura Ficticia;Educação;Educação
+Papelaria Escolar;Outros;Educação
+Cinemark Ficticio;Outros;Lazer
+Steam Games;Lazer;Lazer
+Ingresso Rapido Show;Lazer;Lazer
+Teatro Municipal Exemplo;Lazer;Lazer
+Parque Aquatico Ficticio;Outros;Lazer
+Mercado Livre Compra;Compras;Compras
+Shopee Pedido;Compras;Compras
+Amazon Marketplace;Compras;Compras
+Magazine Luiza;Compras;Compras
+Loja de Roupas Ficticia;Outros;Compras
+Lojas Exemplo Moda;Outros;Compras
+Loja do Bairro Utilidades;Outros;Compras
+Loja de Calcados Modelo;Outros;Compras
+Pagamento de fatura;Transferências;Transferências
+Pix enviado - CICLANO;Transferências;Transferências
+Pix recebido - BELTRANO;Transferências;Transferências
+TED enviada;Transferências;Transferências
+Doacao Ficticia;Outros;Outros
