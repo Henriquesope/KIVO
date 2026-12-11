@@ -10,3 +10,7 @@ node_modules/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Impeccable: prints com dados reais e esboços descartáveis
+.impeccable/review/
+.impeccable/mocks/
