@@ -13,6 +13,7 @@ from src.dominio.regras import CATEGORIAS, OUTROS, normalizar
 CACHE_PADRAO = DADOS / "cache_gemini.json"
 MODELO_PADRAO = "gemini-3.8-flash"
 TAMANHO_LOTE = 50
+TEMPO_LIMITE_MS = 30_000
 
 log = logging.getLogger(__name__)
 
@@ -41,7 +42,9 @@ Descrições:
 def criar_cliente() -> genai.Client | None:
     """Cliente do Gemini se houver GEMINI_API_KEY; sem chave, o Gemini fica desligado."""
     chave = os.environ.get("GEMINI_API_KEY", "").strip()
-    return genai.Client(api_key=chave) if chave else None
+    # Sem limite, um Gemini lento deixaria o envio do extrato esperando sem fim.
+    opcoes = types.HttpOptions(timeout=TEMPO_LIMITE_MS)
+    return genai.Client(api_key=chave, http_options=opcoes) if chave else None
 
 
 def carregar_cache(caminho=CACHE_PADRAO) -> dict[str, str]:

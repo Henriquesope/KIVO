@@ -9,6 +9,8 @@ from src.ia.modelo import MODELO_PADRAO, ROTULADOS_PADRAO
 
 BANCO_PADRAO = DADOS / "gastos.db"
 PASTA_DEMO = DADOS / "demo"
+# O chat faz várias chamadas por pergunta, então pesa mais a rapidez do que o tamanho do modelo.
+MODELO_AGENTE_PADRAO = "gemini-3.5-flash-lite"
 
 
 @dataclass(frozen=True)
@@ -18,20 +20,28 @@ class Config:
     caminho_modelo: Path = MODELO_PADRAO
     cliente_gemini: Any = None  # None deixa o Gemini desligado (é o padrão nos testes)
     caminho_cache_gemini: Path = CACHE_PADRAO
+    cliente_agente: Any = None  # Gemini do chat; None desliga o chat
+    modelo_agente: str = MODELO_AGENTE_PADRAO
 
 
-def config_demo(pasta: Path = PASTA_DEMO) -> Config:
-    """Tudo numa pasta à parte: nada feito na demo toca nos dados, no treino ou no Gemini de verdade."""
+def config_demo(pasta: Path = PASTA_DEMO, **extras) -> Config:
+    """Tudo numa pasta à parte: nada feito na demo toca nos seus dados ou no treino."""
     return Config(
         caminho_banco=pasta / "gastos.db",
         caminho_rotulados=pasta / "rotulados.csv",
         caminho_modelo=pasta / "sem_modelo.joblib",
         caminho_cache_gemini=pasta / "cache_gemini.json",
+        **extras,
     )
 
 
 def config_do_ambiente() -> Config:
-    """KIVO_DEMO=1 usa os dados falsos de src/gerar_demo.py no lugar dos seus."""
+    """KIVO_DEMO=1 usa os dados falsos de src/gerar_demo.py no lugar dos seus. O chat funciona nos dois."""
+    gemini = criar_cliente()
+    agente = {
+        "cliente_agente": gemini,
+        "modelo_agente": os.environ.get("GEMINI_MODELO_AGENTE", "").strip() or MODELO_AGENTE_PADRAO,
+    }
     if os.environ.get("KIVO_DEMO", "").strip() == "1":
-        return config_demo()
-    return Config(cliente_gemini=criar_cliente())
+        return config_demo(**agente)
+    return Config(cliente_gemini=gemini, **agente)

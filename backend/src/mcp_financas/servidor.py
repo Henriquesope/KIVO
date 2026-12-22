@@ -30,9 +30,15 @@ class Corte(BaseModel):
 def criar_servidor(config: Config) -> MCPServer:
     servidor = MCPServer("kivo-financas", instructions=INSTRUCOES)
 
+    def mascara() -> Mascara:
+        return Mascara(carregar_transacoes(config.caminho_banco)["descricao"])
+
     def protegido(resultado: Any) -> Any:
-        descricoes = carregar_transacoes(config.caminho_banco)["descricao"]
-        return Mascara(descricoes).ocultar(resultado)
+        return mascara().ocultar(resultado)
+
+    def nome_real(texto: str | None) -> str | None:
+        """O modelo só conhece apelidos, então é com eles que ele procura."""
+        return mascara().revelar(texto) if texto else texto
 
     def ferramenta(funcao):
         # ToolError é o único erro cujo texto chega ao modelo, que assim consegue corrigir a chamada.
@@ -69,7 +75,7 @@ def criar_servidor(config: Config) -> MCPServer:
     ) -> dict[str, Any]:
         """Procura lançamentos. Devolve a quantidade e a soma de todos que bateram, e a lista dos maiores."""
         return protegido(financas.buscar_transacoes(
-            config, texto, categoria, mes_inicio, mes_fim, valor_minimo, limite))
+            config, nome_real(texto), categoria, mes_inicio, mes_fim, valor_minimo, limite))
 
     @ferramenta
     def listar_recorrentes(mes: Mes = None) -> dict[str, Any]:
@@ -101,6 +107,6 @@ def criar_servidor(config: Config) -> MCPServer:
     ) -> dict[str, Any]:
         """Quanto sobraria por mês e por ano cortando categorias ou cancelando assinaturas."""
         fracoes = {c.categoria: c.percentual / 100 for c in cortes or []}
-        return protegido(financas.simulacao(config, mes, fracoes, cancelar))
+        return protegido(financas.simulacao(config, mes, fracoes, [nome_real(c) for c in cancelar or []]))
 
     return servidor
