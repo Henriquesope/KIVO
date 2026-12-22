@@ -41,6 +41,7 @@ def responder(conversa: Conversa, config: ConfigApp):
             [Mensagem(m.papel, m.texto) for m in conversa.mensagens],
             config.cliente_agente, config.modelo_agente, [servidor_financas(config), servidor_gmail(config)],
             Mascara(df["descricao"]), str(df["data"].max().to_period("M")),
+            config.perfil.descrever(),
         ):
             evento.pop("dados", None)  # o app só precisa saber que a consulta terminou
             yield f"data: {json.dumps(evento, ensure_ascii=False)}\n\n"

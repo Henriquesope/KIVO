@@ -1,6 +1,6 @@
 """Aviso por e-mail: o mês ficou acima, dentro ou abaixo do esperado?
 
-Quem decide e escreve é este código, não a IA. O destinatário é fixo (KIVO_EMAIL).
+Quem decide e escreve é este código, não a IA. O destinatário é a própria conta, e só se for a do dono do Gmail (KIVO_EMAIL).
 """
 from datetime import date
 
@@ -22,6 +22,10 @@ MAX_ANOMALIAS = 3
 def _por_extenso(mes: str) -> str:
     ano, numero = mes.split("-")
     return f"{MESES_POR_EXTENSO[int(numero) - 1]} de {ano}"
+
+
+def gmail_ligado(config: Config) -> bool:
+    return bool(config.gmail and config.gmail.conectado() and config.email_aviso)
 
 
 def montar_aviso(config: Config, mes: str | None = None) -> dict:
@@ -51,7 +55,7 @@ def montar_aviso(config: Config, mes: str | None = None) -> dict:
         "mes": mes, "status": s["status"],
         "assunto": "Kivo: " + TITULOS[s["status"]].format(mes=_por_extenso(mes)),
         "texto": "\n".join(linhas),
-        "conectado": bool(config.gmail and config.gmail.conectado() and config.email_aviso),
+        "conectado": gmail_ligado(config),
         "ja_enviado": banco.aviso_enviado(config.caminho_banco, mes, s["status"]),
     }
 

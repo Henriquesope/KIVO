@@ -171,7 +171,7 @@ export function Conversar({ conversa, ligado }: Props) {
           )}
         </div>
         <p className="mt-2 px-3 text-[0.8125rem] text-tinta-2">
-          Sua pergunta e os dados consultados vão para o Gemini, do Google. Nomes de pessoas em Pix viram apelidos antes de sair daqui.
+          Sua pergunta, os dados consultados e as respostas do seu perfil vão para o Gemini, do Google. Nomes de pessoas em Pix viram apelidos antes de sair daqui.
         </p>
       </form>
       <div ref={fim} />

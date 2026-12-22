@@ -1,33 +1,41 @@
 from dotenv import load_dotenv
-from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import Depends, FastAPI, Request
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 
 from src.caminhos import BACKEND
 from src.config import Config, config_do_ambiente
 from src.esquemas import Estado
-from src.rotas import analise, avisos, conversa, extratos, transacoes
+from src.rotas import analise, avisos, conta, conversa, extratos, transacoes
+from src.rotas.comum import HOSTS, mesma_origem
+from src.servicos.contas import MuitasTentativas, NaoEntrou, tem_dados_antigos
 from src.servicos.financas import SemDados
-
-ORIGENS_FRONT = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 
 def criar_app(config: Config) -> FastAPI:
     app = FastAPI(
         title="Kivo",
         description="Envie extratos CSV (Nubank cartão, Nubank conta, Mercado Pago, Inter conta) e veja o resumo do mês.",
+        dependencies=[Depends(mesma_origem)],
     )
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=HOSTS, www_redirect=False)
     app.state.config = config
-    app.add_middleware(
-        CORSMiddleware, allow_origins=ORIGENS_FRONT, allow_methods=["*"], allow_headers=["*"])
-    for modulo in (extratos, transacoes, analise, conversa, avisos):
+    for modulo in (conta, extratos, transacoes, analise, conversa, avisos):
         app.include_router(modulo.rotas)
 
     @app.get("/estado", response_model=Estado, tags=["app"])
     def estado():
-        """O que está ligado nesta instalação."""
-        gmail = bool(config.gmail and config.gmail.conectado() and config.email_aviso)
-        return Estado(demo=config.demo, chat=config.cliente_agente is not None, gmail=gmail)
+        """O que está ligado nesta instalação. É a única rota de informação que não pede login."""
+        antigos = config.pasta_contas is not None and tem_dados_antigos(config)
+        return Estado(demo=config.demo, chat=config.cliente_agente is not None, dados_antigos=antigos)
+
+    @app.exception_handler(NaoEntrou)
+    def nao_entrou(_: Request, erro: NaoEntrou):
+        return JSONResponse({"detail": str(erro)}, 401)
+
+    @app.exception_handler(MuitasTentativas)
+    def muitas_tentativas(_: Request, erro: MuitasTentativas):
+        return JSONResponse({"detail": str(erro)}, 429)
 
     @app.exception_handler(SemDados)
     def sem_dados(_: Request, erro: SemDados):

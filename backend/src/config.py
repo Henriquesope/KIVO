@@ -5,11 +5,14 @@ from typing import Any
 
 from src.caminhos import DADOS
 from src.dados.gmail import Gmail
+from src.dominio.perfil import Perfil
 from src.ia.gemini import CACHE_PADRAO, criar_cliente
 from src.ia.modelo import MODELO_PADRAO, ROTULADOS_PADRAO
 
 BANCO_PADRAO = DADOS / "gastos.db"
 PASTA_DEMO = DADOS / "demo"
+PASTA_CONTAS = DADOS / "contas"
+PERFIL_DEMO = Perfil(renda="salario", renda_mensal=6200.0, objetivo="guardar")
 # O chat faz várias chamadas por pergunta, então pesa mais a rapidez do que o tamanho do modelo.
 MODELO_AGENTE_PADRAO = "gemini-3.5-flash-lite"
 
@@ -26,6 +29,9 @@ class Config:
     gmail: Any = None
     email_aviso: str = ""
     limite_mensal: float | None = None
+    perfil: Perfil = Perfil()
+    # Onde ficam as contas. None: uma pessoa só e sem login (demo, testes e a Config de uma conta já aberta).
+    pasta_contas: Path | None = None
     demo: bool = False
 
 
@@ -37,22 +43,13 @@ def config_demo(pasta: Path = PASTA_DEMO, **extras) -> Config:
         caminho_modelo=pasta / "sem_modelo.joblib",
         caminho_cache_gemini=pasta / "cache_gemini.json",
         demo=True,
+        perfil=PERFIL_DEMO,
         **extras,
     )
 
 
-def _limite_mensal() -> float | None:
-    texto = os.environ.get("KIVO_LIMITE_MENSAL", "").strip()
-    if not texto:
-        return None
-    try:
-        return float(texto)
-    except ValueError:
-        raise SystemExit(f"KIVO_LIMITE_MENSAL inválido no .env: {texto!r}. Use só números, por exemplo 3500.00")
-
-
 def config_do_ambiente() -> Config:
-    """KIVO_DEMO=1 usa os dados falsos de src/gerar_demo.py no lugar dos seus. O chat funciona nos dois."""
+    """KIVO_DEMO=1 usa os dados falsos de src/gerar_demo.py no lugar dos seus, sem login. O chat funciona nos dois."""
     gemini = criar_cliente()
     agente = {
         "cliente_agente": gemini,
@@ -62,4 +59,4 @@ def config_do_ambiente() -> Config:
         return config_demo(**agente)
     return Config(
         cliente_gemini=gemini, gmail=Gmail(), email_aviso=os.environ.get("KIVO_EMAIL", "").strip(),
-        limite_mensal=_limite_mensal(), **agente)
+        pasta_contas=PASTA_CONTAS, **agente)

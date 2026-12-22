@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Uso pessoal: o próprio Henrique, sem outros usuários. Desde 2026-12 é também projeto de portfólio de engenharia de IA: quem avalia vê a demo com dados falsos. Abre o app de vez em quando, sem rotina fixa, para importar extratos novos, corrigir categorias e ver para onde foi o dinheiro.
+Uso pessoal: o próprio Henrique. Desde 2026-12 aceita mais de uma conta, só no computador dele. Desde 2026-12 é também projeto de portfólio de engenharia de IA: quem avalia vê a demo com dados falsos. Abre o app de vez em quando, sem rotina fixa, para importar extratos novos, corrigir categorias e ver para onde foi o dinheiro.
 
 ## Product Purpose
 
@@ -22,7 +22,8 @@ Importa extratos bancários em CSV (Nubank cartão, Nubank conta, Mercado Pago, 
 
 ## Capabilities and Constraints
 
-- Três telas (decidido em 2026-12, no lugar da página única): Resumo, Análises e Conversar.
+- Três telas principais (decidido em 2026-12, no lugar da página única): Resumo, Análises e Conversar. Antes delas, entrar ou criar conta e quatro perguntas opcionais de perfil; a tela Conta edita o perfil, troca a senha e apaga a conta.
+- Perfil: renda (tipo e valor), limite mensal e objetivo. O objetivo escolhe o próximo passo mostrado no Resumo.
 - Seletor de mês; dados mensais vêm de `/resumo`, `/transacoes`, `/recorrentes`, `/anomalias`, `/previsao` e `/variacao`; correção via `PATCH /transacoes/{id}`.
 - Categorias fixas: Alimentação, Mercado, Transporte, Moradia, Contas e Serviços, Assinaturas, Saúde, Educação, Lazer, Compras, Transferências, Outros.
 - Transferências e pagamento de fatura ficam fora do total de gastos.
@@ -37,7 +38,7 @@ Importa extratos bancários em CSV (Nubank cartão, Nubank conta, Mercado Pago, 
 
 ## Evidence on Hand
 
-- Dados reais em `backend/data/gastos.db` (nunca commitar nem mostrar fora da máquina).
+- Dados reais em `backend/data/gastos.db` e `backend/data/contas/` (nunca commitar nem mostrar fora da máquina).
 - Extratos falsos em `backend/data/exemplos/` e 18 meses de demo em `backend/data/demo/` (gerados).
 
 ## Product Principles

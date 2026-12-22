@@ -1,6 +1,6 @@
 # Kivo
 
-App que importa extratos bancários em CSV, classifica cada gasto por categoria, detecta assinaturas e gastos fora do padrão, prevê o próximo mês, responde perguntas num chat com ferramentas MCP e avisa por Gmail. Instalação e arquitetura no `README.md`; visual no `DESIGN.md`.
+App que importa extratos bancários em CSV, classifica cada gasto por categoria, detecta assinaturas e gastos fora do padrão, prevê o próximo mês, responde perguntas num chat com ferramentas MCP e avisa por Gmail. Tem contas com login e perfil, só para uso local. Instalação e arquitetura no `README.md`; visual no `DESIGN.md`.
 
 Documentação completa e timeline: https://claude.ai/artifact/F3t3Zk1qXzKqkQoLkpT6FZ
 
@@ -32,13 +32,14 @@ Documentação completa e timeline: https://claude.ai/artifact/F3t3Zk1qXzKqkQoLk
 backend/
   data/raw/            # extratos reais (NUNCA commitar)
   data/exemplos/       # extratos falsos para teste (pode commitar)
+  data/contas/         # contas.db e uma pasta por conta (fora do Git)
   data/demo/           # gerado por src/gerar_demo.py (fora do Git)
   data/rotulados.csv   # categorias corrigidas, usadas no treino
   avaliacao/           # perguntas com gabarito para o chat: python -m avaliacao.rodar (usa o Gemini)
-  src/dominio/         # regras, analise, anomalias, previsao, variacao, simulacao, privacidade: só pandas
-  src/dados/           # leitor.py (CSV), banco.py (SQLite), gmail.py (envio)
+  src/dominio/         # regras, analise, anomalias, previsao, variacao, simulacao, privacidade, perfil: só pandas
+  src/dados/           # leitor.py (CSV), banco.py (SQLite), contas.py (contas e sessões), gmail.py (envio)
   src/ia/              # modelo.py (scikit-learn), gemini.py, classificador.py (junta os três)
-  src/servicos/        # financas.py, avisos.py: usados pelas rotas e pelos servidores MCP
+  src/servicos/        # financas.py, avisos.py, contas.py: usados pelas rotas e pelos servidores MCP
   src/mcp_financas/    # 8 ferramentas só de leitura: python -m src.mcp_financas
   src/mcp_gmail/       # mostrar e enviar o aviso: python -m src.mcp_gmail
   src/agente/          # loop do chat com Gemini
@@ -46,17 +47,21 @@ backend/
   src/esquemas.py      # formatos de resposta da API
   src/config.py        # caminhos e cliente do Gemini; config_demo() isola a demo
   src/relatorio.py     # relatório no terminal: python -m src.relatorio PASTA
+  src/redefinir_senha.py  # senha esquecida: python -m src.redefinir_senha EMAIL
   src/gerar_demo.py    # dados falsos: python -m src.gerar_demo
   api.py               # cria o app
   tests/
 frontend/src/
-  telas/               # Resumo, Analises, Conversar
+  App.tsx              # decide entre entrar, perfil e Kivo.tsx (o app com conta aberta)
+  telas/               # Entrar, BoasVindas, Resumo, Analises, Conversar, Conta
   components/ hooks/ services/
 ```
 
 Dependências entre camadas: `rotas` → `agente` → `mcp_*` → `servicos` → `dados` → `dominio`; as rotas também usam `servicos`, `ia` e `dados` direto. O `ia` também usa o leitor de `dados` para treinar. O `dominio` não importa nenhuma das outras.
 
-**Demo:** `python -m src.gerar_demo` e depois `uvicorn api:app --env-file demo.env`, dentro de `backend/`. Usa um banco próprio e não chama o Gemini para classificar; o chat funciona se houver chave no `.env`.
+**Contas:** cada conta tem o próprio banco em `data/contas/ID/`. Rota de dados recebe `ConfigApp` (`rotas/comum.py`), que exige login e já aponta para a pasta da conta; `ConfigGeral` é só das rotas de conta. Fora do navegador, `KIVO_CONTA` escolhe a conta (MCP). O front fala com a API por `/api` (proxy do Vite). Para testar sem tocar nos dados reais, rode com `KIVO_DADOS=PASTA`.
+
+**Demo:** `python -m src.gerar_demo` e depois `uvicorn api:app --env-file demo.env`, dentro de `backend/`. Usa um banco próprio, entra sem login e não chama o Gemini para classificar; o chat funciona se houver chave no `.env`.
 
 ## Formato padrão (saída do leitor)
 
@@ -90,6 +95,7 @@ Dependências entre camadas: `rotas` → `agente` → `mcp_*` → `servicos` →
 
 - Toda função de leitura e análise tem teste em `backend/tests/` usando os extratos de `data/exemplos/`.
 - Rode `pytest` antes de dizer que a etapa terminou.
+- Rota nova de dados exige login: `test_contas.py` percorre todas e falha se uma esquecer.
 - O chat nunca ganha ferramenta que escreve ou envia (lista `PERMITIDAS` em `src/agente/agente.py`). Nomes de pessoas passam por `Mascara` antes de ir ao Gemini.
 - Mudou o agente ou uma ferramenta: rode também `python -m avaliacao.rodar`.
 - Nada de chave de API no código: usar `.env` (no `.gitignore`).

@@ -1,6 +1,8 @@
 import type {
   Aviso,
+  Conta,
   EstadoApp,
+  Perfil,
   Previsao,
   Recorrentes,
   RelatorioAnomalias,
@@ -12,7 +14,17 @@ import type {
   Variacao,
 } from '../types'
 
-export const BASE = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000'
+// O Vite repassa para a API (vite.config.ts).
+const BASE = '/api'
+
+let perdeuSessao = () => {}
+/** Avisa quando a API responde que não há mais sessão. Devolve como parar de avisar. */
+export function aoPerderSessao(avisar: () => void) {
+  perdeuSessao = avisar
+  return () => {
+    perdeuSessao = () => {}
+  }
+}
 
 export class ErroApi extends Error {
   status: number
@@ -38,9 +50,10 @@ export async function abrir(caminho: string, opcoes?: RequestInit): Promise<Resp
     resposta = await fetch(`${BASE}${caminho}`, opcoes)
   } catch (erro) {
     if (opcoes?.signal?.aborted) throw erro
-    throw new ErroApi(`Não consegui falar com a API em ${BASE}. O back-end está rodando?`, 0)
+    throw new ErroApi('Não consegui falar com a Kivo. O app ainda está rodando no terminal?', 0)
   }
   if (!resposta.ok) {
+    if (resposta.status === 401) perdeuSessao()
     const corpo = await resposta.json().catch(() => null)
     throw new ErroApi(mensagemDoErro(corpo, resposta.status), resposta.status)
   }
@@ -55,6 +68,8 @@ export const comJson = (corpo: unknown): RequestInit => ({
   body: JSON.stringify(corpo),
 })
 
+const semResposta = async (caminho: string, opcoes?: RequestInit) => void (await abrir(caminho, opcoes))
+
 const comMes = (mes?: string) => (mes ? `?mes=${encodeURIComponent(mes)}` : '')
 
 export const api = {
@@ -62,6 +77,14 @@ export const api = {
   resumo: (mes?: string) => pedir<Resumo>(`/resumo${comMes(mes)}`),
   transacoes: (mes?: string) => pedir<Transacao[]>(`/transacoes${comMes(mes)}`),
   recorrentes: (mes?: string) => pedir<Recorrentes>(`/recorrentes${comMes(mes)}`),
+
+  conta: () => pedir<Conta>('/conta'),
+  criarConta: (nome: string, email: string, senha: string) => pedir<Conta>('/conta', comJson({ nome, email, senha })),
+  entrar: (email: string, senha: string) => pedir<Conta>('/sessao', comJson({ email, senha })),
+  sair: () => semResposta('/sessao', { method: 'DELETE' }),
+  salvarPerfil: (perfil: Perfil) => pedir<Conta>('/conta/perfil', { ...comJson(perfil), method: 'PUT' }),
+  trocarSenha: (atual: string, nova: string) => semResposta('/conta/senha', comJson({ atual, nova })),
+  apagarConta: (senha: string) => semResposta('/conta/apagar', comJson({ senha })),
 
   estado: () => pedir<EstadoApp>('/estado'),
   anomalias: (mes?: string) => pedir<RelatorioAnomalias>(`/anomalias${comMes(mes)}`),

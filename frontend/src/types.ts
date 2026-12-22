@@ -44,6 +44,8 @@ export interface Gasto {
 export interface Resumo {
   mes: string
   total: number
+  /** Renda informada no perfil menos o total. */
+  sobra: number | null
   por_categoria: TotalCategoria[]
   evolucao: MesEvolucao[]
   top_gastos: Gasto[]
@@ -184,5 +186,25 @@ export interface ResultadoAviso {
 export interface EstadoApp {
   demo: boolean
   chat: boolean
+  /** Extratos de antes das contas, esperando a primeira conta. */
+  dados_antigos: boolean
+}
+
+export type Renda = 'salario' | 'conta_propria' | 'os_dois' | 'estudante'
+export type Objetivo = 'gastar_menos' | 'guardar' | 'organizar'
+
+export interface Perfil {
+  renda: Renda | null
+  renda_mensal: number | null
+  limite_mensal: number | null
+  objetivo: Objetivo | null
+}
+
+export interface Conta extends Perfil {
+  nome: string
+  email: string
+  dados_antigos: boolean
+  perfil_visto: boolean
+  /** O aviso por e-mail está ligado para esta conta. */
   gmail: boolean
 }

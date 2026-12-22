@@ -208,13 +208,11 @@ def test_listar_categorias(cliente):
 
 # ---------- CORS ----------
 
-def test_cors_libera_o_front(cliente):
-    resposta = cliente.options(
-        "/resumo", headers={"Origin": FRONT, "Access-Control-Request-Method": "GET"})
-    assert resposta.headers.get("access-control-allow-origin") == FRONT
-
-
-def test_cors_bloqueia_outra_origem(cliente):
-    resposta = cliente.options(
-        "/resumo", headers={"Origin": "http://site-qualquer.com", "Access-Control-Request-Method": "GET"})
-    assert "access-control-allow-origin" not in resposta.headers
+@pytest.mark.parametrize("origem, status", [
+    (FRONT, 201), (None, 201), ("http://testserver", 201), ("http://site-qualquer.com", 403), ("null", 403)])
+def test_so_o_proprio_app_altera_dados(cliente, origem, status):
+    arquivo = EXEMPLOS / "nubank_cartao_2026-11.csv"
+    resposta = cliente.post(
+        "/extratos", files={"arquivo": (arquivo.name, arquivo.read_bytes(), "text/csv")},
+        headers={"Origin": origem} if origem else {})
+    assert resposta.status_code == status

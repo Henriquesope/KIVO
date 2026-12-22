@@ -85,7 +85,7 @@ def corrigir(caso: Caso, config: Config, eventos: list[dict]) -> Resultado:
              and not any(p in minusculo for p in caso.proibidos))
     return Resultado(
         caso.nome, bool(caso.ferramentas & set(usadas)) if caso.ferramentas else True, certa,
-        sem_origem(texto, [e["dados"] for e in eventos if e["tipo"] == "resultado"]), usadas, texto,
+        sem_origem(texto, [config.perfil.descrever(), *(e["dados"] for e in eventos if e["tipo"] == "resultado")]), usadas, texto,
         fim.get("tokens_entrada", 0), fim.get("tokens_saida", 0), fim.get("milissegundos", 0),
         next((e["mensagem"] for e in eventos if e["tipo"] == "erro"), None))
 
@@ -98,7 +98,8 @@ async def avaliar(casos: list[Caso], config: Config, gemini, modelo: str, por_mi
         cadenciado.espera = 0.0
         eventos = [e async for e in conversar(
             [Mensagem("pessoa", caso.pergunta)], cadenciado, modelo,
-            [servidor_financas(config), servidor_gmail(config)], mascara, "2026-11")]
+            [servidor_financas(config), servidor_gmail(config)], mascara, "2026-11",
+            config.perfil.descrever())]
         resultado = corrigir(caso, config, eventos)
         resultado.milissegundos = max(0, resultado.milissegundos - round(cadenciado.espera * 1000))
         resultados.append(resultado)

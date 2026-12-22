@@ -3,6 +3,7 @@ const CAMINHOS = {
   barras: 'M5 20V12M10 20V5M15 20v-9M20 20v-5',
   repetir: 'M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4',
   enviar: 'M12 16V4M7 9l5-5 5 5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3',
+  pessoa: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0',
   busca: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
   tendencia: 'M3 17l6-6 4 4 8-8M15 7h6v6',
   calendario: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',

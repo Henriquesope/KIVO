@@ -116,7 +116,7 @@ def test_demo_nunca_envia_email(monkeypatch):
 
 def test_rotas(config):
     api = TestClient(criar_app(config))
-    assert api.get("/estado").json() == {"demo": True, "chat": False, "gmail": True}
+    assert api.get("/estado").json() == {"demo": True, "chat": False, "dados_antigos": False}
     assert api.get("/avisos").json()["ja_enviado"] is False
     assert api.post("/avisos", json={}).json()["enviado"] is True
     assert api.get("/avisos").json()["ja_enviado"] is True

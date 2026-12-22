@@ -165,6 +165,11 @@ def _comando_rotular(args) -> None:
 
 
 def _comando_treinar(args) -> None:
+    if args.conta:
+        from src.config import config_do_ambiente  # aqui dentro: a configuração importa este módulo
+        from src.servicos.contas import config_por_email
+        config = config_por_email(config_do_ambiente(), args.conta)
+        args.arquivo, args.modelo = config.caminho_rotulados, config.caminho_modelo
     rotulados = carregar_rotulados(args.arquivo)
     n = len(_para_treino(rotulados))
     if n < ROTULADOS_RECOMENDADOS:
@@ -202,6 +207,7 @@ def main(argv: list[str] | None = None) -> None:
     rotular.set_defaults(executar=_comando_rotular)
 
     treino = comandos.add_parser("treinar", help="treina, mede a acurácia e salva o modelo")
+    treino.add_argument("--conta", help="e-mail da conta: usa as correções dela e salva o modelo para ela")
     treino.add_argument("--arquivo", default=ROTULADOS_PADRAO)
     treino.add_argument("--modelo", default=MODELO_PADRAO)
     treino.add_argument("--extratos", default=EXTRATOS_PADRAO, help="pasta para medir o Outros antes/depois")

@@ -33,3 +33,17 @@ export function mesAbreviado(mes: string) {
 
 export const porcentagem = (valor: number) =>
   `${valor.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
+
+/** "3.500,00", "3500" ou "R$ 3500.5" → número. Vazio → null; texto que não é um valor → undefined. */
+export function lerReais(texto: string): number | null | undefined {
+  const limpo = texto.replace(/R\$|\s/g, '')
+  if (!limpo) return null
+  let numero: string
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$|^\d+(,\d{1,2})?$/.test(limpo)) numero = limpo.replaceAll('.', '').replace(',', '.')
+  else if (/^\d+\.\d{1,2}$/.test(limpo)) numero = limpo
+  else return undefined
+  return Number(numero) || null
+}
+
+export const emReais = (valor: number | null) =>
+  valor === null ? '' : valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })

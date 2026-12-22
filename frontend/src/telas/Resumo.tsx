@@ -1,13 +1,15 @@
 import { Icone, type NomeIcone } from '../components/Icone'
 import { Meses } from '../components/Meses'
 import { TabelaTransacoes } from '../components/TabelaTransacoes'
+import { precisaRevisar } from '../filtros'
 import { mesPorExtenso, reais } from '../formatar'
 import type { Dados } from '../hooks/useDadosDoMes'
 import { mesParcial } from '../indicadores'
-import type { Situacao } from '../types'
+import type { Objetivo, Situacao } from '../types'
 
 interface Props {
   dados: Dados
+  objetivo: Objetivo | null
   categorias: string[]
   categoria: string
   aoFiltrar: (categoria: string) => void
@@ -28,7 +30,38 @@ function leitura(s: Situacao): { icone: NomeIcone; cor: string; texto: string } 
   return { icone: 'calendario', cor: 'text-tinta-2', texto: 'Com 4 meses anteriores, a Kivo passa a dizer se isso é normal' }
 }
 
-export function Resumo({ dados, categorias, categoria, aoFiltrar, aoTrocarMes, aoCorrigir }: Props) {
+// O perfil escolhe qual próximo passo aparece junto do total.
+function Foco({ dados, objetivo }: { dados: Dados; objetivo: Objetivo | null }) {
+  const { resumo, transacoes } = dados
+  const aRevisar = transacoes.filter(precisaRevisar).length
+  return (
+    <>
+      {resumo.sobra !== null && (
+        <p className={`mt-2 ${objetivo === 'guardar' ? 'text-[1.0625rem] font-medium' : 'text-[0.9375rem] text-tinta-2'}`}>
+          {resumo.sobra >= 0
+            ? `Sobram ${reais(resumo.sobra)} do que costuma entrar`
+            : `${reais(-resumo.sobra)} a mais do que costuma entrar`}
+        </p>
+      )}
+      {(objetivo === 'gastar_menos' || objetivo === 'guardar') && (
+        <p className="mt-2 text-[0.9375rem]">
+          <a href="#/analises" className="link">
+            {objetivo === 'guardar' ? 'Simular quanto dá para guardar' : 'Simular onde dá para cortar'}
+          </a>
+        </p>
+      )}
+      {objetivo === 'organizar' && (
+        <p className="mt-2 text-[0.9375rem] text-tinta-2">
+          {aRevisar === 0
+            ? 'Todas as transações do mês têm categoria.'
+            : `${aRevisar} ${aRevisar === 1 ? 'transação está' : 'transações estão'} sem categoria, mais abaixo.`}
+        </p>
+      )}
+    </>
+  )
+}
+
+export function Resumo({ dados, objetivo, categorias, categoria, aoFiltrar, aoTrocarMes, aoCorrigir }: Props) {
   const { resumo, transacoes, relatorio, previsao } = dados
   const { situacao, anomalias } = relatorio
   const status = leitura(situacao)
@@ -49,6 +82,7 @@ export function Resumo({ dados, categorias, categoria, aoFiltrar, aoTrocarMes, a
             <Icone nome={status.icone} className="mt-0.5 h-5 w-5 shrink-0" />
             {status.texto}
           </p>
+          <Foco dados={dados} objetivo={objetivo} />
           {mesParcial(transacoes) && (
             <p className="mt-2 text-sm text-tinta-2">O extrato deste mês cobre poucos dias, então o total ainda deve subir.</p>
           )}

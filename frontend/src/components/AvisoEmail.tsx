@@ -54,7 +54,7 @@ export function AvisoEmail({ mes, demo }: { mes: string; demo: boolean }) {
               'Na demonstração, nenhum e-mail é enviado.'
             ) : (
               <>
-                Para ligar, defina <code className="text-tinta">KIVO_EMAIL</code> no arquivo .env e autorize o Gmail. O passo a
+                Para ligar, coloque o e-mail desta conta em <code className="text-tinta">KIVO_EMAIL</code>, no arquivo .env, e autorize o Gmail. O passo a
                 passo está no README.
               </>
             )}

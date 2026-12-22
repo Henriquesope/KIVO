@@ -22,18 +22,19 @@ interface Props {
   mes?: string
   meses: string[]
   demo: boolean
+  nome: string
   importando: boolean
   aoTrocarMes: (mes: string) => void
   aoImportar: () => void
 }
 
-export function Topo({ tela, mes, meses, demo, importando, aoTrocarMes, aoImportar }: Props) {
+export function Topo({ tela, mes, meses, demo, nome, importando, aoTrocarMes, aoImportar }: Props) {
   return (
     <header className="sticky top-0 z-20 border-b border-linha bg-fundo/85 backdrop-blur-xl">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6">
         <a href="#/resumo" className="flex min-h-11 items-center gap-2 text-destaque">
           <Marca />
-          <span className="text-[1.0625rem] font-semibold tracking-[-0.01em] text-tinta">Kivo</span>
+          <span className={`text-[1.0625rem] font-semibold tracking-[-0.01em] text-tinta ${demo ? '' : 'sr-only sm:not-sr-only'}`}>Kivo</span>
           {demo && <span className="text-sm text-tinta-2">Demo</span>}
         </a>
 
@@ -53,7 +54,7 @@ export function Topo({ tela, mes, meses, demo, importando, aoTrocarMes, aoImport
         </nav>
 
         <div className="ml-auto flex items-center gap-2 md:ml-0">
-          {mes && tela !== 'conversar' && (
+          {mes && (tela === 'resumo' || tela === 'analises') && (
             <select value={mes} onChange={(e) => aoTrocarMes(e.target.value)} aria-label="Mês" className="campo">
               {meses.map((m) => (
                 <option key={m} value={m}>
@@ -62,11 +63,21 @@ export function Topo({ tela, mes, meses, demo, importando, aoTrocarMes, aoImport
               ))}
             </select>
           )}
-          {mes && (
+          {mes && tela !== 'conta' && (
             <button type="button" onClick={aoImportar} aria-expanded={importando} className="botao-quieto px-3 sm:px-4">
               <Icone nome="enviar" className="h-4.5 w-4.5" />
               <span className="sr-only sm:not-sr-only">Importar</span>
             </button>
+          )}
+          {!demo && (
+            <a
+              href="#/conta"
+              aria-label={`Conta de ${nome}`}
+              aria-current={tela === 'conta' ? 'page' : undefined}
+              className={`botao-quieto w-11 px-0 ${tela === 'conta' ? 'ring-2 ring-destaque' : ''}`}
+            >
+              <Icone nome="pessoa" className="h-5 w-5" />
+            </a>
           )}
         </div>
       </div>

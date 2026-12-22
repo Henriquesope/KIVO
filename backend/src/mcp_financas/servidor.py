@@ -53,9 +53,10 @@ def criar_servidor(config: Config) -> MCPServer:
 
     @ferramenta
     def resumo_do_mes(mes: Mes = None) -> dict[str, Any]:
-        """Total gasto no mês, por categoria, e os 5 maiores gastos."""
+        """Total gasto no mês, por categoria, e os 5 maiores gastos. `sobra` é a renda que a pessoa informou menos o total."""
         resumo = financas.resumo(config, mes)
-        return protegido({c: resumo[c] for c in ("mes", "total", "por_categoria", "top_gastos")})
+        campos = ["mes", "total", "por_categoria", "top_gastos"] + (["sobra"] if resumo["sobra"] is not None else [])
+        return protegido({c: resumo[c] for c in campos})
 
     @ferramenta
     def gasto_por_mes(

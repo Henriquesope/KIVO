@@ -5,6 +5,7 @@ from typing import Literal
 import pandas as pd
 from pydantic import BaseModel
 
+from src.dominio.perfil import Objetivo, Renda
 from src.dominio.regras import CATEGORIAS
 
 PADRAO_MES = r"^\d{4}-\d{2}$"
@@ -64,6 +65,7 @@ class Outros(BaseModel):
 class Resumo(BaseModel):
     mes: str
     total: float
+    sobra: float | None
     por_categoria: list[TotalCategoria]
     evolucao: list[Mes]
     top_gastos: list[Gasto]
@@ -217,7 +219,19 @@ class ResultadoAviso(BaseModel):
 class Estado(BaseModel):
     demo: bool
     chat: bool
+    dados_antigos: bool
+
+
+class Conta(BaseModel):
+    nome: str
+    email: str
+    dados_antigos: bool
+    perfil_visto: bool
     gmail: bool
+    renda: Renda | None
+    renda_mensal: float | None
+    limite_mensal: float | None
+    objetivo: Objetivo | None
 
 
 def registros(df: pd.DataFrame) -> list[dict]:

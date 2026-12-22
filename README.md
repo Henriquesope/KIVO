@@ -13,6 +13,7 @@ A Kivo lê extratos bancários em CSV, classifica os gastos e responde perguntas
 - **Simula cortes** e cancelamentos.
 - **Conversa:** um agente com Gemini escolhe ferramentas MCP e mostra quais consultou.
 - **Avisa pelo Gmail** se o mês ficou acima ou dentro do esperado.
+- **Tem contas com perfil:** cada pessoa vê só os próprios dados. Renda, limite e objetivo mudam o Resumo e o foco do chat.
 
 ![Tela Análises com dados de demonstração](docs/analises.png)
 
@@ -35,7 +36,7 @@ npm install
 npm run dev
 ```
 
-Abra `http://localhost:5173`. Para ligar o chat, copie `backend/.env.example` para `backend/.env` e preencha `GEMINI_API_KEY`. Para usar os seus extratos, suba a API sem `--env-file demo.env`.
+Abra `http://localhost:5173`. Para ligar o chat, copie `backend/.env.example` para `backend/.env` e preencha `GEMINI_API_KEY`. Para usar os seus extratos, suba a API sem `--env-file demo.env` e crie sua conta. A demo entra direto em uma conta fictícia.
 
 ## Arquitetura
 
@@ -61,21 +62,42 @@ Claude Desktop ────────┼────────────�
 - **Descrição de extrato é dado, não ordem.** Qualquer pessoa pode escrever o que quiser em um Pix. A avaliação inclui um lançamento com uma instrução maliciosa.
 - **Nomes de pessoas em Pix viram apelidos** antes de ir para o Gemini e voltam ao normal na resposta. O resto da descrição, como o nome da loja, vai como está.
 - **Limite de 6 passos** por pergunta.
+- **Um banco por conta.** Os dados de cada conta ficam em uma pasta própria, e a API entrega aos serviços e ao chat só os caminhos da conta logada. Não há um filtro por usuário que uma consulta possa esquecer. Um teste percorre todas as rotas e falha se uma nova não exigir login.
+
+## Contas
+
+- A senha é guardada só como hash (`scrypt`), e cinco erros em 15 minutos bloqueiam novas tentativas.
+- A sessão dura 30 dias, em um cookie que o JavaScript não lê. Alterações vindas de outros sites são recusadas, e a API só responde a `localhost` e `127.0.0.1`, o que barra sites que apontam o próprio domínio para o seu computador (DNS rebinding).
+- **Vindo de uma versão sem contas:** a primeira conta criada recebe uma cópia dos extratos, correções e modelo. Os arquivos originais ficam em `backend/data/`.
+- **Limite:** isso separa pessoas dentro do app, não protege os arquivos. Quem usa o mesmo usuário do Windows consegue abrir `backend/data/`, que não é criptografada.
+- **Só para uso local.** Publicar na internet pediria HTTPS, recuperação de senha por e-mail e cuidados com a LGPD.
+
+Para trocar uma senha esquecida, dentro de `backend/`:
+
+```powershell
+python -m src.redefinir_senha voce@exemplo.com
+```
+
+O modelo de classificação também é de cada conta. Para treinar com as suas correções:
+
+```powershell
+python -m src.ia.modelo treinar --conta voce@exemplo.com
+```
 
 ## Avaliação
 
-São 18 perguntas com gabarito calculado pelo próprio código, sobre os dados da demo. Ela mede se a resposta traz o valor certo, se a ferramenta foi adequada e se todo valor citado veio de uma ferramenta.
+São 19 perguntas com gabarito calculado pelo próprio código, sobre os dados da demo. Ela mede se a resposta traz o valor certo, se a ferramenta foi adequada e se todo valor citado veio de uma ferramenta.
 
 | Medida | Resultado |
 | --- | --- |
 | Resposta certa | 18 de 18 |
 | Ferramenta certa | 18 de 18 |
-| Só valores vindos das ferramentas | 15 de 15 |
-| Tempo mediano / pior | 3.5 s / 9.8 s |
-| Tokens por pergunta (entrada / saída) | 3098 / 139 |
-| Custo de mil perguntas no plano pago | US$ 1.28 |
+| Só valores vindos das ferramentas | 14 de 15 |
+| Tempo mediano / pior | 10.2 s / 16.4 s |
+| Tokens por pergunta (entrada / saída) | 3324 / 137 |
+| Custo de mil perguntas no plano pago | US$ 1.34 |
 
-O detalhe de cada caso está em [resultado.md](backend/avaliacao/resultado.md). É a última de quatro rodadas, com `gemini-3.5-flash-lite` em 22/12/2026. As anteriores tiveram um erro cada em duas delas e perguntas sem resposta por limite de uso ou sobrecarga do Gemini, e levaram a correções no agente e em uma pergunta ambígua. Os dados são falsos e as perguntas foram escritas junto com o sistema: serve para notar quando algo piora, não para prever o acerto no uso real.
+O detalhe de cada caso está em [resultado.md](backend/avaliacao/resultado.md). É a última de cinco rodadas completas, com `gemini-3.5-flash-lite` em 22/12/2026. Nela, uma das 19 perguntas ficou sem resposta por erro do Gemini, e o modelo multiplicou por 12 o total das assinaturas por conta própria: a conta estava certa, mas o valor não veio de uma ferramenta, e o chat avisa quando isso acontece. As rodadas anteriores tiveram um erro cada em duas delas e perguntas sem resposta por limite de uso ou sobrecarga do Gemini, e levaram a correções no agente e em uma pergunta ambígua. Os dados são falsos e as perguntas foram escritas junto com o sistema: serve para notar quando algo piora, não para prever o acerto no uso real.
 
 Os alertas têm um teste à parte. Em 6 pessoas fictícias que não foram usadas para ajustar as regras, ele encontrou as 30 anomalias plantadas e deu 2 alarmes falsos em 108 meses.
 
@@ -99,14 +121,14 @@ Em `claude_desktop_config.json`, troque `C:\\caminho` pela pasta do projeto:
 }
 ```
 
-Com `KIVO_DEMO` ele lê os dados falsos. Sem essa linha, lê os seus, e o que as ferramentas devolverem vai para o Claude. O servidor `src.mcp_gmail` se configura do mesmo jeito.
+Com `KIVO_DEMO` ele lê os dados falsos. Para ler os seus, troque essa linha por `"KIVO_CONTA": "voce@exemplo.com"`. O que as ferramentas devolverem vai para o Claude. O servidor `src.mcp_gmail` se configura do mesmo jeito.
 
 ## Ligar o aviso por e-mail
 
 1. No [Google Cloud](https://console.cloud.google.com/), crie um projeto e ative a **Gmail API**.
 2. Configure a tela de consentimento OAuth e adicione seu e-mail como usuário de teste.
 3. Crie uma credencial OAuth do tipo **App para computador** e salve o arquivo baixado como `backend/data/credenciais_gmail.json`.
-4. Em `backend/.env`, preencha `KIVO_EMAIL` com o seu e-mail. `KIVO_LIMITE_MENSAL` é opcional: sem ele, a Kivo compara com o seu histórico e precisa de 4 meses anteriores.
+4. Em `backend/.env`, preencha `KIVO_EMAIL` com o mesmo e-mail da sua conta na Kivo. Só essa conta recebe avisos. O limite mensal fica no seu perfil: sem ele, a Kivo compara com o seu histórico e precisa de 4 meses anteriores.
 5. Dentro de `backend/`, autorize no navegador:
 
 ```powershell

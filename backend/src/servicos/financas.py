@@ -45,6 +45,7 @@ def resumo(config: Config, mes: str | None = None) -> dict:
     return {
         "mes": str(periodo),
         "total": round(float(totais.sum()), 2),
+        "sobra": round(renda - float(totais.sum()), 2) if (renda := config.perfil.renda_mensal) else None,
         "por_categoria": [{"categoria": c, "valor": float(v)} for c, v in totais.items()],
         "evolucao": [
             {"mes": str(p), "total": round(float(linha.sum()), 2), "por_categoria": linha.to_dict()}
