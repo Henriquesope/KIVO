@@ -6,7 +6,8 @@ from src.dados import banco
 from src.dominio.regras import CATEGORIAS
 from src.esquemas import PADRAO_MES, Correcao, Transacao, registros
 from src.ia.modelo import registrar_correcao
-from src.rotas.comum import ConfigApp, ler_mes
+from src.rotas.comum import ConfigApp
+from src.servicos.financas import ler_mes
 
 rotas = APIRouter(tags=["transações"])
 

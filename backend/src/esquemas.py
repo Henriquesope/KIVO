@@ -105,6 +105,95 @@ class Recorrentes(BaseModel):
     total_anual: float
 
 
+class ItemAnomalia(BaseModel):
+    tipo: Literal["duplicada", "gasto_avulso", "categoria_acima", "reajuste", "nova_assinatura"]
+    descricao: str
+    categoria: str
+    data: date | None
+    valor: float
+    referencia: float | None
+    excesso: float
+    explicacao: str
+
+
+class SituacaoMes(BaseModel):
+    mes: str
+    status: Literal["acima", "dentro", "abaixo", "sem_historico"]
+    total: float
+    normal: float | None
+    faixa_min: float | None
+    faixa_max: float | None
+    meses_comparados: int
+
+
+class RelatorioAnomalias(BaseModel):
+    mes: str
+    situacao: SituacaoMes
+    anomalias: list[ItemAnomalia]
+
+
+class PrevisaoMes(BaseModel):
+    mes: str
+    disponivel: bool
+    motivo: str | None
+    total: float | None
+    minimo: float | None
+    maximo: float | None
+    recorrentes: float | None
+    parcelas: float | None
+    variavel: float | None
+    modelo: str | None
+    erro_medio: float | None
+    erro_percentual: float | None
+    erro_repetir_ultimo_mes: float | None
+    meses_testados: int
+
+
+class VariacaoCategoria(BaseModel):
+    categoria: str
+    antes: float
+    depois: float
+    diferenca: float
+    compras_antes: int
+    compras_depois: int
+    efeito_quantidade: float
+    efeito_preco: float
+
+
+class VariacaoLugar(BaseModel):
+    descricao: str
+    antes: float
+    depois: float
+    diferenca: float
+
+
+class Variacao(BaseModel):
+    mes: str
+    comparado_com: str
+    total_antes: float
+    total_depois: float
+    diferenca: float
+    percentual: float | None
+    categorias: list[VariacaoCategoria]
+    lugares: list[VariacaoLugar]
+
+
+class ItemSimulado(BaseModel):
+    acao: Literal["cortar", "cancelar"]
+    alvo: str
+    economia_mensal: float
+    percentual: float | None = None
+
+
+class ResultadoSimulacao(BaseModel):
+    meses_de_base: list[str]
+    gasto_mensal_atual: float
+    gasto_mensal_simulado: float
+    economia_mensal: float
+    economia_anual: float
+    itens: list[ItemSimulado]
+
+
 def registros(df: pd.DataFrame) -> list[dict]:
     """DataFrame → lista de dicts com tipos do Python (date, None no lugar de NaN/NA)."""
     df = df.copy()

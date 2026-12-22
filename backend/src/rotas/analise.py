@@ -1,49 +1,55 @@
-import pandas as pd
 from fastapi import APIRouter
+from pydantic import BaseModel, Field
 
-from src.dados import banco
-from src.dominio import analise
-from src.dominio.regras import resumo_outros
-from src.esquemas import Mes, Recorrentes, Resumo, TotalCategoria, registros
-from src.rotas.comum import ConfigApp, MesOuRecente, escolher_mes
+from src.esquemas import (
+    Categoria,
+    PrevisaoMes,
+    Recorrentes,
+    RelatorioAnomalias,
+    ResultadoSimulacao,
+    Resumo,
+    Variacao,
+)
+from src.rotas.comum import ConfigApp, MesOuRecente
+from src.servicos import financas
 
 rotas = APIRouter(tags=["análise"])
 
 
+class Simulacao(BaseModel):
+    mes: str | None = None
+    cortes: dict[Categoria, float] = Field(default_factory=dict, description="{categoria: fração de 0 a 1}")
+    cancelar: list[str] = Field(default_factory=list, description="nomes de cobranças recorrentes")
+
+
 @rotas.get("/resumo", response_model=Resumo)
 def resumo(config: ConfigApp, mes: MesOuRecente = None):
-    df = banco.carregar_transacoes(config.caminho_banco)
-    periodo = escolher_mes(df, mes)
-    totais = analise.total_por_categoria(df, periodo)
-    tabela = analise.tabela_mes_categoria(df) if not analise.gastos(df).empty else pd.DataFrame()
-    do_mes = df[df["data"].dt.to_period("M") == periodo]
-    return Resumo(
-        mes=str(periodo),
-        total=round(float(totais.sum()), 2),
-        por_categoria=[TotalCategoria(categoria=c, valor=v) for c, v in totais.items()],
-        evolucao=[
-            Mes(mes=str(p), total=round(float(linha.sum()), 2), por_categoria=linha.to_dict())
-            for p, linha in tabela.iterrows()
-        ],
-        top_gastos=registros(analise.top_gastos(df, periodo)),
-        outros=resumo_outros(do_mes),
-    )
+    return financas.resumo(config, mes)
 
 
 @rotas.get("/recorrentes", response_model=Recorrentes)
 def recorrentes(config: ConfigApp, mes: MesOuRecente = None):
-    df = banco.carregar_transacoes(config.caminho_banco)
-    periodo = escolher_mes(df, mes)
-    rec = analise.recorrentes(df, periodo)
-    confirmadas = rec[rec["status"] == "recorrente"]
-    mensal = round(float(confirmadas["valor_mensal"].sum()), 2)
-    return Recorrentes(
-        mes=str(periodo),
-        assinaturas=registros(confirmadas[confirmadas["tipo_recorrente"] == "assinatura"]),
-        contas_fixas=registros(confirmadas[confirmadas["tipo_recorrente"] == "conta fixa"]),
-        possiveis=registros(rec[rec["status"] == "possível"]),
-        parcelas=registros(analise.parcelas(df, periodo)),
-        alertas=analise.alertas(df, periodo),
-        total_mensal=mensal,
-        total_anual=round(mensal * 12, 2),
-    )
+    return financas.recorrentes(config, mes)
+
+
+@rotas.get("/anomalias", response_model=RelatorioAnomalias)
+def anomalias(config: ConfigApp, mes: MesOuRecente = None):
+    """O que fugiu do padrão no mês, comparado só com os meses anteriores."""
+    return financas.anomalias(config, mes)
+
+
+@rotas.get("/previsao", response_model=PrevisaoMes)
+def previsao(config: ConfigApp, mes: MesOuRecente = None):
+    """Previsão do mês seguinte ao informado."""
+    return financas.previsao(config, mes)
+
+
+@rotas.get("/variacao", response_model=Variacao)
+def variacao(config: ConfigApp, mes: MesOuRecente = None, comparar_com: MesOuRecente = None):
+    """Por que o mês custou mais ou menos que outro (padrão: o anterior)."""
+    return financas.variacao(config, mes, comparar_com)
+
+
+@rotas.post("/simulacao", response_model=ResultadoSimulacao)
+def simulacao(pedido: Simulacao, config: ConfigApp):
+    return financas.simulacao(config, pedido.mes, pedido.cortes, pedido.cancelar)

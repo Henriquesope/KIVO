@@ -4,8 +4,8 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from api import config_do_ambiente, criar_app
-from src.config import BANCO_PADRAO, PASTA_DEMO, config_demo
+from api import criar_app
+from src.config import BANCO_PADRAO, PASTA_DEMO, config_demo, config_do_ambiente
 from src.dados.banco import carregar_transacoes
 from src.dominio.analise import TRANSFERENCIAS, alertas, gastos, parcelas, recorrentes, total_por_categoria
 from src.gerar_demo import MESES, gerar_demo, gerar_extratos

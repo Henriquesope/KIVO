@@ -1,13 +1,12 @@
-import os
-
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from src.caminhos import BACKEND
-from src.config import Config, config_demo
-from src.ia.gemini import criar_cliente
+from src.config import Config, config_do_ambiente
 from src.rotas import analise, extratos, transacoes
+from src.servicos.financas import SemDados
 
 ORIGENS_FRONT = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
@@ -22,14 +21,16 @@ def criar_app(config: Config) -> FastAPI:
         CORSMiddleware, allow_origins=ORIGENS_FRONT, allow_methods=["*"], allow_headers=["*"])
     for modulo in (extratos, transacoes, analise):
         app.include_router(modulo.rotas)
+
+    @app.exception_handler(SemDados)
+    def sem_dados(_: Request, erro: SemDados):
+        return JSONResponse({"detail": str(erro)}, 404)
+
+    @app.exception_handler(ValueError)
+    def pedido_invalido(_: Request, erro: ValueError):
+        return JSONResponse({"detail": str(erro)}, 422)
+
     return app
-
-
-def config_do_ambiente() -> Config:
-    """KIVO_DEMO=1 usa os dados falsos de src/gerar_demo.py no lugar dos seus."""
-    if os.environ.get("KIVO_DEMO", "").strip() == "1":
-        return config_demo()
-    return Config(cliente_gemini=criar_cliente())
 
 
 load_dotenv(BACKEND / ".env")
