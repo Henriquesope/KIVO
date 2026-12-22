@@ -124,6 +124,7 @@ class SituacaoMes(BaseModel):
     faixa_min: float | None
     faixa_max: float | None
     meses_comparados: int
+    limite: float | None
 
 
 class RelatorioAnomalias(BaseModel):
@@ -192,6 +193,28 @@ class ResultadoSimulacao(BaseModel):
     economia_mensal: float
     economia_anual: float
     itens: list[ItemSimulado]
+
+
+class Aviso(BaseModel):
+    mes: str
+    status: Literal["acima", "dentro", "abaixo", "sem_historico"]
+    assunto: str
+    texto: str
+    conectado: bool
+    ja_enviado: bool
+
+
+class ResultadoAviso(BaseModel):
+    enviado: bool
+    motivo: Literal["gmail_desconectado", "sem_historico", "ja_enviado"] | None
+    mes: str
+    status: str
+
+
+class Estado(BaseModel):
+    demo: bool
+    chat: bool
+    gmail: bool
 
 
 def registros(df: pd.DataFrame) -> list[dict]:

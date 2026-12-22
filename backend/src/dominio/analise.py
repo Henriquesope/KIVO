@@ -3,6 +3,10 @@ import pandas as pd
 from src.dominio.regras import normalizar
 
 TRANSFERENCIAS = "Transferências"
+MESES_POR_EXTENSO = [
+    "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+    "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+]
 
 # Etapa 3B: recorrente = 3+ meses, intervalo de 25 a 35 dias e valor variando menos de 10%.
 MIN_MESES = 3

@@ -181,18 +181,24 @@ class Situacao:
     faixa_min: float | None
     faixa_max: float | None
     meses_comparados: int
+    limite: float | None = None
 
 
-def situacao_do_mes(df: pd.DataFrame, mes) -> Situacao:
-    """O mês ficou dentro do esperado? É esta regra, e não a IA, que decide os avisos."""
+def situacao_do_mes(df: pd.DataFrame, mes, limite: float | None = None) -> Situacao:
+    """O mês ficou dentro do esperado? É esta regra, e não a IA, que decide os avisos.
+
+    Um limite definido pela pessoa vale mais que o histórico e funciona desde o primeiro mês.
+    """
     mes = como_periodo(mes)
     totais = gastos(df).groupby("mes")["valor_gasto"].sum()
     total = round(float(totais.get(mes, 0.0)), 2)
     anteriores = totais[totais.index < mes].tail(MAX_MESES_HISTORICO)
     if len(anteriores) < MIN_MESES_HISTORICO:
-        return Situacao(str(mes), "sem_historico", total, None, None, None, len(anteriores))
+        status = "sem_historico" if limite is None else "acima" if total > limite else "dentro"
+        return Situacao(str(mes), status, total, None, None, None, len(anteriores), limite)
     normal, desvio = _robusto(anteriores)
     folga = max(DESVIOS_NA_FAIXA * desvio, FAIXA_MINIMA_DO_MES * normal)
-    status = "acima" if total > normal + folga else "abaixo" if total < normal - folga else "dentro"
+    teto = limite if limite is not None else normal + folga
+    status = "acima" if total > teto else "abaixo" if total < normal - folga else "dentro"
     return Situacao(str(mes), status, total, round(normal, 2), round(normal - folga, 2),
-                    round(normal + folga, 2), len(anteriores))
+                    round(normal + folga, 2), len(anteriores), limite)

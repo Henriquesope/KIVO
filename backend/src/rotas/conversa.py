@@ -8,7 +8,8 @@ from pydantic import BaseModel, Field
 from src.agente.agente import Mensagem, conversar
 from src.dados.banco import carregar_transacoes
 from src.dominio.privacidade import Mascara
-from src.mcp_financas.servidor import criar_servidor
+from src.mcp_financas.servidor import criar_servidor as servidor_financas
+from src.mcp_gmail.servidor import criar_servidor as servidor_gmail
 from src.rotas.comum import ConfigApp
 from src.servicos.financas import SemDados
 
@@ -38,7 +39,7 @@ def responder(conversa: Conversa, config: ConfigApp):
     async def eventos():
         async for evento in conversar(
             [Mensagem(m.papel, m.texto) for m in conversa.mensagens],
-            config.cliente_agente, config.modelo_agente, [criar_servidor(config)],
+            config.cliente_agente, config.modelo_agente, [servidor_financas(config), servidor_gmail(config)],
             Mascara(df["descricao"]), str(df["data"].max().to_period("M")),
         ):
             yield f"data: {json.dumps(evento, ensure_ascii=False)}\n\n"

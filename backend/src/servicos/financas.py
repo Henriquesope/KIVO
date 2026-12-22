@@ -76,7 +76,7 @@ def anomalias(config: Config, mes: str | None = None) -> dict:
     df, periodo = _carregar(config, mes)
     return {
         "mes": str(periodo),
-        "situacao": asdict(situacao_do_mes(df, periodo)),
+        "situacao": asdict(situacao_do_mes(df, periodo, config.limite_mensal)),
         "anomalias": [asdict(a) for a in detectar_anomalias(df, periodo)],
     }
 

@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from src.caminhos import DADOS
+from src.dados.gmail import Gmail
 from src.ia.gemini import CACHE_PADRAO, criar_cliente
 from src.ia.modelo import MODELO_PADRAO, ROTULADOS_PADRAO
 
@@ -22,6 +23,10 @@ class Config:
     caminho_cache_gemini: Path = CACHE_PADRAO
     cliente_agente: Any = None  # Gemini do chat; None desliga o chat
     modelo_agente: str = MODELO_AGENTE_PADRAO
+    gmail: Any = None
+    email_aviso: str = ""
+    limite_mensal: float | None = None
+    demo: bool = False
 
 
 def config_demo(pasta: Path = PASTA_DEMO, **extras) -> Config:
@@ -31,8 +36,19 @@ def config_demo(pasta: Path = PASTA_DEMO, **extras) -> Config:
         caminho_rotulados=pasta / "rotulados.csv",
         caminho_modelo=pasta / "sem_modelo.joblib",
         caminho_cache_gemini=pasta / "cache_gemini.json",
+        demo=True,
         **extras,
     )
+
+
+def _limite_mensal() -> float | None:
+    texto = os.environ.get("KIVO_LIMITE_MENSAL", "").strip()
+    if not texto:
+        return None
+    try:
+        return float(texto)
+    except ValueError:
+        raise SystemExit(f"KIVO_LIMITE_MENSAL inválido no .env: {texto!r}. Use só números, por exemplo 3500.00")
 
 
 def config_do_ambiente() -> Config:
@@ -44,4 +60,6 @@ def config_do_ambiente() -> Config:
     }
     if os.environ.get("KIVO_DEMO", "").strip() == "1":
         return config_demo(**agente)
-    return Config(cliente_gemini=gemini, **agente)
+    return Config(
+        cliente_gemini=gemini, gmail=Gmail(), email_aviso=os.environ.get("KIVO_EMAIL", "").strip(),
+        limite_mensal=_limite_mensal(), **agente)

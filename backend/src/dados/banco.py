@@ -27,6 +27,14 @@ CREATE TABLE IF NOT EXISTS transacoes (
     UNIQUE (banco, data, descricao, valor, tipo, ocorrencia)
 )
 """
+ESQUEMA_AVISOS = """
+CREATE TABLE IF NOT EXISTS avisos_enviados (
+    mes        TEXT NOT NULL,
+    status     TEXT NOT NULL,
+    enviado_em TEXT NOT NULL,
+    PRIMARY KEY (mes, status)
+)
+"""
 
 
 def conectar(caminho) -> sqlite3.Connection:
@@ -35,6 +43,7 @@ def conectar(caminho) -> sqlite3.Connection:
     conexao = sqlite3.connect(caminho)
     conexao.row_factory = sqlite3.Row
     conexao.execute(ESQUEMA)
+    conexao.execute(ESQUEMA_AVISOS)
     return conexao
 
 
@@ -87,3 +96,21 @@ def corrigir_categoria(caminho, id_transacao: int, categoria: str) -> dict | Non
             return None
         linha = conexao.execute("SELECT * FROM transacoes WHERE id = ?", (id_transacao,)).fetchone()
     return dict(linha)
+
+
+def aviso_enviado(caminho, mes: str, status: str) -> bool:
+    with closing(conectar(caminho)) as conexao:
+        return conexao.execute(
+            "SELECT 1 FROM avisos_enviados WHERE mes = ? AND status = ?", (mes, status)).fetchone() is not None
+
+
+def reservar_aviso(caminho, mes: str, status: str, dia: str) -> bool:
+    """False se esse aviso já existia."""
+    with closing(conectar(caminho)) as conexao, conexao:
+        return conexao.execute(
+            "INSERT OR IGNORE INTO avisos_enviados VALUES (?, ?, ?)", (mes, status, dia)).rowcount == 1
+
+
+def liberar_aviso(caminho, mes: str, status: str) -> None:
+    with closing(conectar(caminho)) as conexao, conexao:
+        conexao.execute("DELETE FROM avisos_enviados WHERE mes = ? AND status = ?", (mes, status))
