@@ -10,14 +10,13 @@ from sklearn.metrics import accuracy_score
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 
-from src.leitor import ler_varios
-from src.regras import OUTROS, REGRAS, aplicar_regras, classificar, normalizar, resumo_outros
+from src.caminhos import BACKEND, DADOS
+from src.dados.leitor import ler_varios
+from src.dominio.regras import CATEGORIAS, OUTROS, aplicar_regras, classificar, normalizar, resumo_outros
 
-CATEGORIAS = [*REGRAS, OUTROS]
-BACKEND = Path(__file__).resolve().parent.parent
-ROTULADOS_PADRAO = BACKEND / "data" / "rotulados.csv"
+ROTULADOS_PADRAO = DADOS / "rotulados.csv"
 MODELO_PADRAO = BACKEND / "modelos" / "classificador.joblib"
-EXTRATOS_PADRAO = BACKEND / "data" / "raw"
+EXTRATOS_PADRAO = DADOS / "raw"
 COLUNAS_ROTULADOS = ["descricao", "categoria_regra", "categoria"]
 CONFIANCA_MINIMA = 0.5
 ROTULADOS_RECOMENDADOS = 150
@@ -162,7 +161,7 @@ def _comando_rotular(args) -> None:
         raise SystemExit(f"Nenhum extrato .csv encontrado em {args.pasta}")
     tabela, novas = gerar_para_rotular(df, args.arquivo)
     print(f"{novas} descrições novas; {len(tabela)} no total em {args.arquivo}")
-    print("Corrija a coluna 'categoria' (as que vieram como Outros primeiro) e rode: python -m src.modelo treinar")
+    print("Corrija a coluna 'categoria' (as que vieram como Outros primeiro) e rode: python -m src.ia.modelo treinar")
 
 
 def _comando_treinar(args) -> None:

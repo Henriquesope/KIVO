@@ -3,8 +3,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from src.leitor import COLUNAS, ler_extrato, ler_varios
-from src.regras import (
+from src.dados.leitor import COLUNAS, ler_extrato, ler_varios
+from src.dominio.regras import (
     OUTROS,
     REGRAS,
     aplicar_regras,

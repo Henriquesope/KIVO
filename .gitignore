@@ -4,6 +4,7 @@ backend/saida/
 backend/data/rotulados.csv
 backend/data/gastos.db
 backend/data/cache_gemini.json
+backend/data/demo/
 backend/modelos/
 .env
 node_modules/

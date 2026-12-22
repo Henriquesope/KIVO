@@ -44,6 +44,8 @@ REGRAS = {
     ],
 }
 
+CATEGORIAS = [*REGRAS, OUTROS]
+
 PADRAO_PARCELA = re.compile(r"parcela\s*(\d+)\s*/\s*(\d+)", re.IGNORECASE)
 
 

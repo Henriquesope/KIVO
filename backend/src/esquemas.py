@@ -1,0 +1,116 @@
+"""Formatos de entrada e saída da API."""
+from datetime import date
+from typing import Literal
+
+import pandas as pd
+from pydantic import BaseModel
+
+from src.dominio.regras import CATEGORIAS
+
+PADRAO_MES = r"^\d{4}-\d{2}$"
+
+Categoria = Literal[tuple(CATEGORIAS)]
+
+
+class Transacao(BaseModel):
+    id: int
+    data: date
+    descricao: str
+    valor: float
+    tipo: Literal["saida", "entrada"]
+    banco: str
+    categoria: str
+    parcela_atual: int | None
+    parcela_total: int | None
+    corrigida: bool
+
+
+class ResultadoEnvio(BaseModel):
+    arquivo: str
+    banco: str
+    linhas: int
+    novas: int
+    repetidas: int
+
+
+class Correcao(BaseModel):
+    categoria: Categoria
+
+
+class TotalCategoria(BaseModel):
+    categoria: str
+    valor: float
+
+
+class Mes(BaseModel):
+    mes: str
+    total: float
+    por_categoria: dict[str, float]
+
+
+class Gasto(BaseModel):
+    data: date
+    descricao: str
+    categoria: str
+    valor: float
+
+
+class Outros(BaseModel):
+    quantidade: int
+    total_saidas: int
+    percentual: float
+
+
+class Resumo(BaseModel):
+    mes: str
+    total: float
+    por_categoria: list[TotalCategoria]
+    evolucao: list[Mes]
+    top_gastos: list[Gasto]
+    outros: Outros
+
+
+class Recorrente(BaseModel):
+    descricao: str
+    categoria: str
+    tipo_recorrente: Literal["assinatura", "conta fixa"]
+    status: Literal["recorrente", "possível"]
+    meses: int
+    intervalo_medio: float
+    variacao: float
+    valor_mensal: float
+    custo_anual: float
+    ultima_cobranca: date
+    proxima_cobranca: date
+
+
+class Parcela(BaseModel):
+    descricao: str
+    parcela_atual: int
+    parcela_total: int
+    valor_parcela: float
+    faltam: int
+    valor_restante: float
+    termina: str
+
+
+class Recorrentes(BaseModel):
+    mes: str
+    assinaturas: list[Recorrente]
+    contas_fixas: list[Recorrente]
+    possiveis: list[Recorrente]
+    parcelas: list[Parcela]
+    alertas: list[str]
+    total_mensal: float
+    total_anual: float
+
+
+def registros(df: pd.DataFrame) -> list[dict]:
+    """DataFrame → lista de dicts com tipos do Python (date, None no lugar de NaN/NA)."""
+    df = df.copy()
+    for coluna in df.columns:
+        if pd.api.types.is_datetime64_any_dtype(df[coluna]):
+            df[coluna] = df[coluna].dt.date
+        elif isinstance(df[coluna].dtype, pd.PeriodDtype):
+            df[coluna] = df[coluna].astype(str)
+    return df.astype(object).where(df.notna(), None).to_dict("records")

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.leitor import COLUNAS
+from src.dados.leitor import COLUNAS
 
 COLUNAS_BANCO = [*COLUNAS, "parcela_atual", "parcela_total"]
 CHAVE_LINHA = ["banco", "data", "descricao", "valor", "tipo"]

@@ -7,11 +7,10 @@ import pandas as pd
 from google import genai
 from google.genai import types
 
-from src.modelo import CATEGORIAS
-from src.regras import OUTROS, normalizar
+from src.caminhos import DADOS
+from src.dominio.regras import CATEGORIAS, OUTROS, normalizar
 
-BACKEND = Path(__file__).resolve().parent.parent
-CACHE_PADRAO = BACKEND / "data" / "cache_gemini.json"
+CACHE_PADRAO = DADOS / "cache_gemini.json"
 MODELO_PADRAO = "gemini-3.8-flash"
 TAMANHO_LOTE = 50
 

@@ -32,7 +32,7 @@ Importa extratos bancários em CSV (Nubank cartão, Nubank conta, Mercado Pago, 
 
 ## Brand Commitments
 
-- Nome: Organizador de Gastos.
+- Nome: Kivo (até 2026-12, "Organizador de Gastos").
 - Direção visual: glassmorfismo com animações. Em 2026-12-09 o Henrique trocou os tons de verde por uma imagem de referência (dashboard de vidro azul-marinho com luz violeta) e pediu o design "exatamente" igual a ela, com a paleta dela.
 - Conteúdo da referência trocado pelo equivalente do app (aprovado): KPIs com minigráfico, gastos por mês com 3M/6M/1A, últimas transações, categorias com barra, banner de importar, seletor de mês no card da lateral.
 

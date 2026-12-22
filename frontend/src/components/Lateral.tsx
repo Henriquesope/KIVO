@@ -79,7 +79,7 @@ export function Lateral(props: Props) {
       {/* Desktop: barra lateral fixa */}
       <aside className="vidro sticky top-5 hidden h-[calc(100vh-2.5rem)] max-h-[60rem] w-60 shrink-0 flex-col p-5 lg:flex">
         <Marca className="mt-2 ml-2 h-10 w-16" />
-        <p className="sr-only">Organizador de Gastos</p>
+        <p className="sr-only">Kivo</p>
         <nav aria-label="Seções" className="mt-12 space-y-1.5">
           {SECOES.map((s) => (
             <a
@@ -111,7 +111,7 @@ export function Lateral(props: Props) {
       {/* Celular e tablet: barra no topo. Abaixo de 640px o seletor desce para uma segunda linha. */}
       <header className="vidro sticky top-3 z-10 flex flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3 lg:hidden">
         <Marca className="h-7 w-11" />
-        <p className="mr-auto font-semibold">Organizador de Gastos</p>
+        <p className="mr-auto font-semibold">Kivo</p>
         <SeletorMes {...props} className="order-last w-full sm:order-none sm:w-auto" />
         <a href="#importar" className="botao h-11 w-11 px-0" aria-label="Importar extratos">
           <Icone nome="enviar" className="h-4 w-4" />

@@ -1,4 +1,4 @@
-# Organizador de Gastos
+# Kivo
 
 App que importa extratos bancários em CSV, classifica cada gasto por categoria, detecta assinaturas e gastos recorrentes e mostra o resumo do mês num dashboard.
 
@@ -31,15 +31,24 @@ Documentação completa e timeline: https://claude.ai/artifact/F3t3Zk1qXzKqkQoLk
 backend/
   data/raw/            # extratos reais (NUNCA commitar)
   data/exemplos/       # extratos falsos para teste (pode commitar)
+  data/demo/           # gerado por src/gerar_demo.py (fora do Git)
   data/rotulados.csv   # categorias corrigidas, usadas no treino
-  src/leitor.py        # etapa 1
-  src/regras.py        # etapa 2
-  src/analise.py       # etapas 3 e 3B
-  src/modelo.py        # etapa 4
-  api.py               # etapa 5
+  src/dominio/         # regras.py, analise.py: só pandas, sem arquivo, banco, rede ou IA
+  src/dados/           # leitor.py (CSV), banco.py (SQLite)
+  src/ia/              # modelo.py (scikit-learn), gemini.py, classificador.py (junta os três)
+  src/rotas/           # rotas da API por assunto
+  src/esquemas.py      # formatos de resposta da API
+  src/config.py        # caminhos e cliente do Gemini; config_demo() isola a demo
+  src/relatorio.py     # relatório no terminal: python -m src.relatorio PASTA
+  src/gerar_demo.py    # dados falsos: python -m src.gerar_demo
+  api.py               # cria o app
   tests/
 frontend/              # etapa 6
 ```
+
+Dependências entre camadas: `rotas` → `ia` e `dados` → `dominio`. O `ia` também usa o leitor de `dados` para treinar. O `dominio` não importa nenhuma das outras.
+
+**Demo:** `python -m src.gerar_demo` e depois `uvicorn api:app --env-file demo.env`, dentro de `backend/`. Usa um banco próprio, sem Gemini.
 
 ## Formato padrão (saída do leitor)
 

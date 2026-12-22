@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from src.leitor import COLUNAS, ler_bytes, ler_extrato, ler_varios
+from src.dados.leitor import COLUNAS, ler_bytes, ler_extrato, ler_varios
 
 EXEMPLOS = Path(__file__).resolve().parent.parent / "data" / "exemplos"
 
