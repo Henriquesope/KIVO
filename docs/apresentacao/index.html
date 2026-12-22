@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Kivo, apresentação</title>
+<!-- Vídeo de apresentação. Tudo é função do tempo: desenhar(t) monta o quadro do segundo t.
+     Abra no navegador para assistir, ou rode gravar.py para gerar o MP4. Números da demo (dados fictícios). -->
+<style>
+  :root { --fundo:#f5f5f7; --tinta:#1d1d1f; --tinta2:#62626a; --linha:#dedee3; --barra:#c3c3cb; --azul:#0066cc; --acima:#b3420a; }
+  * { box-sizing:border-box; margin:0 }
+  html { background:var(--fundo) }
+  #palco { position:relative; width:1080px; height:1350px; overflow:hidden; background:var(--fundo); color:var(--tinta);
+    font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; font-variant-numeric:tabular-nums; transform-origin:0 0 }
+  #palco > * , .linha > *, .barra { position:absolute }
+  .titulo { left:96px; width:888px; top:128px; font-size:88px; line-height:1.06; font-weight:600; letter-spacing:-.035em; text-wrap:balance }
+  #forma { left:0; top:0; background:var(--azul) }
+  .linha { left:96px; width:888px; height:92px }
+  .linha > * { white-space:nowrap }
+  .crua { left:24px; top:26px; font:400 30px/40px Consolas,monospace; color:var(--tinta2) }
+  .nome { left:0; top:6px; font-size:36px; line-height:44px; font-weight:600 }
+  .cat { left:0; top:49px; font-size:27px; line-height:34px; color:var(--tinta2) }
+  .val { right:0; top:20px; font-size:36px; line-height:48px; font-weight:600 }
+  .rot { font-size:38px; color:var(--tinta2); white-space:nowrap }
+  .num { font-size:134px; line-height:1; font-weight:600; letter-spacing:-.045em; white-space:nowrap }
+  .aviso { font-size:40px; font-weight:600; color:var(--acima); white-space:nowrap }
+  .barra { background:var(--barra); border-radius:9px; transform-origin:50% 100% }
+  .mes { font-size:27px; color:var(--tinta2); text-align:center }
+  .faixa { left:96px; width:888px; border:0 dashed #a9a9b2; border-width:2px 0; transform-origin:0 50% }
+  .forte { font-size:44px; font-weight:600; white-space:nowrap }
+  .resp { left:96px; width:840px; font-size:46px; line-height:1.36; letter-spacing:-.01em }
+  .resp b { font-weight:600 } .resp span { display:inline-block; white-space:pre }
+  .meio { left:0; width:1080px; text-align:center }
+  #rodape { left:96px; bottom:52px; font-size:25px; color:var(--tinta2) }
+</style>
+<div id="palco"></div>
+<script>
+const DURACAO = 28.5
+const MESES = [['dez',4759.35],['jan',4514.22],['fev',4427.8],['mar',3618.28],['abr',4311.23],['mai',4097.58],['jun',3694.3],['jul',4198.03],['ago',4631.02],['set',5102.67],['out',4620.89],['nov',6373.73]]
+const LINHAS = [
+  ['2026-11-05,Netflix.com,44.90','Netflix.com','Assinaturas',44.9],
+  ['2026-11-08,Farmacia Exemplo,25.17','Farmacia Exemplo','Saúde',25.17],
+  ['2026-11-10,Ifood *Restaurante Modelo,59.77','Ifood Restaurante Modelo','Alimentação',59.77],
+  ['2026-11-14,Supermercado Exemplo,172.85','Supermercado Exemplo','Mercado',172.85],
+  ['2026-11-18,Uber *Trip,28.41','Uber Trip','Transporte',28.41],
+  ['2026-11-21,Kabum Exemplo,2349.00','Kabum Exemplo','Compras',2349],
+  ['2026-11-27,Cinema Exemplo,49.25','Cinema Exemplo','Lazer',49.25],
+]
+const reais = v => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits:2, maximumFractionDigits:2 })
+
+// ---- tempo
+const lim = x => Math.min(1, Math.max(0, x))
+const sai = x => 1 - Math.pow(1 - x, 4)                                   // entra rápido, assenta devagar
+const vai = x => x < .5 ? 16*x**5 : 1 - Math.pow(-2*x + 2, 5) / 2         // percurso da forma azul
+const p = (t, ini, dur, curva = sai) => curva(lim((t - ini) / dur))
+const mix = (a, b, k) => a + (b - a) * k
+
+// ---- montagem
+const palco = document.getElementById('palco')
+const cria = (classe, html = '', pai = palco, id) => {
+  const e = document.createElement('div'); e.className = classe; e.innerHTML = html; if (id) e.id = id; pai.append(e); return e
+}
+const pos = (e, o) => { for (const k in o) e.style[k] = typeof o[k] === 'number' ? o[k] + 'px' : o[k]; return e }
+
+const titulos = [
+  ['Seu extrato mostra cada gasto.', -1, 1.95],
+  ['Mas não explica nenhum.', 2.05, 4.0],
+  ['A Kivo lê e organiza.', 4.15, 8.25],
+  ['Mostra o que fugiu do normal.', 13.35, 17.15],
+  ['Pergunte. Ela consulta antes de responder.', 17.55, 23.3],
+].map(([texto, ini, fim]) => ({ e: cria('titulo', texto), ini, fim }))
+
+const BARRA_W = 61, PASSO = 75.2, BASE = 1106, ALT = v => v / 6373.73 * 500
+const faixa = pos(cria('faixa'), { top: BASE - ALT(5000), height: ALT(1200) })
+const barras = MESES.slice(0, 11).map(([, v], i) => pos(cria('barra'), { left: 96 + i*PASSO, top: BASE - ALT(v), width: BARRA_W, height: ALT(v) }))
+const meses = MESES.map(([m], i) => pos(cria('mes', m), { left: 96 + i*PASSO - 8, top: BASE + 18, width: BARRA_W + 16 }))
+Object.assign(meses[11].style, { color: 'var(--tinta)', fontWeight: 600 })
+const logoTras = pos(cria(''), { width: 260, height: 130, borderRadius: '65px', background: '#7fb2e5' })
+const forma = cria('', '', palco, 'forma')
+const linhas = LINHAS.map(([crua, nome, cat, v], i) => {
+  const l = pos(cria('linha'), { top: 450 + i*104 })
+  return { crua: cria('crua', crua, l), partes: [cria('nome', nome, l), cria('cat', cat, l), cria('val', reais(v), l)] }
+})
+const rotulo = pos(cria('rot', 'Gastos de novembro'), { left: 96, top: 128 })
+const total = pos(cria('num'), { left: 90, top: 190 })
+const aviso = pos(cria('aviso', '↑ R$ 2.004,22 acima do seu mês normal'), { left: 96, top: 354 })
+const normal = pos(cria('rot', 'Entre as linhas, o seu normal'), { left: 96, top: 1184, fontSize: '30px' })
+
+const compra = [pos(cria('forte', 'Kabum Exemplo'), { left: 96, top: 610 }), pos(cria('forte', 'R$ 2.349,00'), { right: 96, top: 610 })]
+const comum = pos(cria('barra'), { left: 96, top: 930, width: 888*203.52/2349, height: 96, borderRadius: '18px', transformOrigin: '0 50%' })
+const comumTexto = [pos(cria('forte', '95% das suas compras'), { left: 200, top: 926 }), pos(cria('rot', 'ficam abaixo de R$ 203,52'), { left: 200, top: 980, fontSize: '36px' })]
+
+const pergunta = pos(cria('', 'Quanto tenho a receber<br>e quem está atrasado?'), { left: 316, top: 512, width: 620, color: '#fff', fontSize: '46px', lineHeight: '60px', fontWeight: 500 })
+const consulta = pos(cria('rot', '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1c7a3c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-5px;margin-right:12px"><path d="M4 12.5l5.2 5.2L20 7"/></svg>Consultou seus trabalhos a receber'), { left: 96, top: 724, fontSize: '34px' })
+const resposta = pos(cria('resp'), { top: 806 })
+const PALAVRAS = 'Você tem *R$_4.650,00* a receber. Desse total, *R$_1.850,00* estão atrasados: / Padaria Imaginária, *R$_1.500,00* / Oficina Inventada, *R$_350,00*'
+resposta.innerHTML = PALAVRAS.split(' ').map(w => w === '/' ? '<br>' :
+  `<span>${w.replace(/\*(.+)\*/, '<b>$1</b>').replace('_', ' ')} </span>`).join('')
+const palavras = [...resposta.querySelectorAll('span')]
+
+const final = [
+  pos(cria('meio', 'Kivo'), { top: 640, fontSize: '168px', fontWeight: 700, letterSpacing: '-.05em', lineHeight: '1.1' }),
+  pos(cria('meio', 'Entenda para onde vai o seu dinheiro.'), { top: 850, fontSize: '48px', letterSpacing: '-.015em' }),
+  pos(cria('meio', 'Python, FastAPI, React, Gemini e MCP'), { top: 1010, fontSize: '34px', color: 'var(--tinta2)' }),
+  pos(cria('meio', 'github.com/Henriquesope/KIVO'), { top: 1066, fontSize: '34px', fontWeight: 600, color: 'var(--azul)' }),
+]
+const rodape = cria('', 'Dados fictícios de demonstração', palco, 'rodape')
+
+// ---- a forma azul: [instante em que chega, duração do percurso, x, y, largura, altura, raio, giro]
+const CAMINHO = [[4.2, .01, 96, 450, 0, 92, 18, 0], [4.7, .5, 96, 450, 888, 92, 18, 0]]
+LINHAS.slice(1).forEach((_, i) => CAMINHO.push([5.2 + i*.4, .3, 96, 554 + i*104, 888, 92, 18, 0]))
+CAMINHO.push(
+  [9.3, .95, 96 + 11*PASSO, BASE - 500, BARRA_W, 500, 9, 0],
+  [14.35, 1.0, 96, 690, 888, 96, 18, 0],
+  [18.6, .95, 264, 480, 720, 184, 44, 0],
+  [24.4, 1.0, 505, 398, 260, 130, 65, -52],
+)
+function posicao(t) {
+  let atual = CAMINHO[0].slice(2)
+  for (const [chega, dur, ...alvo] of CAMINHO) {
+    const k = p(t, chega - dur, dur, vai)
+    atual = atual.map((a, i) => mix(a, alvo[i], k))
+  }
+  return atual
+}
+
+/** Entra subindo e saindo do desfoque; sai mais discreto do que entrou. */
+function mostra(e, t, ini, fim = 99, dy = 28, dur = .7) {
+  const a = p(t, ini, dur), b = p(t, fim, .35)
+  e.style.opacity = a * (1 - b)
+  e.style.transform = `translateY(${dy * (1 - a) - 10 * b}px)`
+  e.style.filter = a < 1 ? `blur(${8 * (1 - a)}px)` : 'none'
+}
+
+function desenhar(t) {
+  titulos.forEach(({ e, ini, fim }) => mostra(e, t, ini, fim))
+
+  linhas.forEach(({ crua, partes }, i) => {
+    const chega = i ? 5.2 + (i-1)*.4 - .15 : 4.3             // quando o azul cobre a linha
+    const deixa = i < 6 ? 5.2 + i*.4 - .12 : 8.45             // quando ele vai para a próxima
+    const some = 8.1 + i*.04
+    const entra = p(t, -.5 + i*.13, .6)
+    crua.style.opacity = entra * (1 - p(t, deixa - .06, .16))
+    crua.style.transform = `translateY(${18 * (1 - entra)}px)`
+    crua.style.color = t > chega ? '#fff' : ''
+    partes.forEach((e, j) => mostra(e, t, deixa + j*.04, some, 12, .45))
+  })
+  if (t > 8.05) linhas[6].crua.style.opacity = 1 - p(t, 8.1, .25)
+  if (t > 7) linhas[6].partes.forEach(e => e.style.opacity = 0)
+
+  mostra(rotulo, t, 8.6, 13.0); mostra(total, t, 8.7, 13.0); mostra(aviso, t, 10.5, 13.0); mostra(normal, t, 10.7, 13.0, 14)
+  total.textContent = reais(6373.73 * p(t, 8.8, 1.5))
+  barras.forEach((e, i) => {
+    const a = p(t, 8.7 + i*.045, .8), b = p(t, 13.05 + i*.015, .4)
+    e.style.transform = `scaleY(${a * (1 - b)})`; e.style.opacity = a > 0 ? 1 - b : 0
+  })
+  meses.forEach((e, i) => mostra(e, t, 8.9 + i*.045, 13.0, 10, .5))
+  faixa.style.transform = `scaleX(${p(t, 10.5, .9)})`; faixa.style.opacity = t < 10.5 ? 0 : 1 - p(t, 13.0, .3)
+
+  compra.forEach((e, i) => mostra(e, t, 14.2 + i*.08, 17.2))
+  comum.style.transform = `scaleX(${p(t, 14.95, .6)})`; comum.style.opacity = t < 14.95 ? 0 : 1 - p(t, 17.2, .35)
+  comumTexto.forEach((e, i) => mostra(e, t, 15.1 + i*.08, 17.2))
+
+  mostra(pergunta, t, 18.4, 23.3, 12, .5)
+  mostra(consulta, t, 19.4, 23.3, 14, .5)
+  resposta.style.opacity = 1 - p(t, 23.3, .35)
+  palavras.forEach((e, i) => mostra(e, t, 20.0 + i*.075, 99, 8, .4))
+
+  const [x, y, w, h, r, giro] = posicao(t)
+  Object.assign(forma.style, { width: w+'px', height: h+'px', borderRadius: r+'px', transform: `translate(${x}px,${y}px) rotate(${giro}deg)`, opacity: t < 4.2 ? 0 : 1 })
+  const tras = p(t, 24.15, .7)
+  Object.assign(logoTras.style, { opacity: tras, transform: `translate(${mix(420, 349, tras)}px,385px) rotate(-52deg)` })
+  final.forEach((e, i) => mostra(e, t, 24.3 + i*.14 + (i > 1 ? .35 : 0)))
+  rodape.style.opacity = 1 - p(t, 23.3, .35)
+}
+
+desenhar(0)
+if (!location.search.includes('gravar')) {
+  const ajusta = () => palco.style.transform = `scale(${Math.min(innerWidth/1080, innerHeight/1350)})`
+  addEventListener('resize', ajusta); ajusta()
+  // Quem prefere menos movimento vê o quadro final parado.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) desenhar(DURACAO)
+  else { const t0 = performance.now(); (function roda(agora) { desenhar(((agora - t0) / 1000) % (DURACAO + 1)); requestAnimationFrame(roda) })(t0) }
+}
+</script>
+</html>
