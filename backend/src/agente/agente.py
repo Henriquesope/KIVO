@@ -5,6 +5,7 @@ Proteções:
 - limite de passos, e no último o modelo é obrigado a responder com o que já tem;
 - nomes de Pix vão mascarados ao Gemini e só voltam ao normal na resposta entregue ao app.
 """
+import asyncio
 import json
 import logging
 import time
@@ -18,11 +19,13 @@ from google.genai import types
 from google.genai.errors import APIError
 from mcp import Client
 
+from src.agente.conferencia import sem_origem
 from src.dominio.privacidade import Mascara
 
 log = logging.getLogger(__name__)
 
 MAX_PASSOS = 6
+ESPERA_SOBRECARGA = 1.5  # segundos
 MAX_CARACTERES_RESULTADO = 12_000
 PERMITIDAS = {
     "resumo_do_mes", "gasto_por_mes", "buscar_transacoes", "listar_recorrentes", "detectar_anomalias",
@@ -33,7 +36,7 @@ INSTRUCOES = """Você é a Kivo, assistente de finanças pessoais. Hoje é {hoje
 Quando a pessoa não disser o mês, use esse.
 
 Como responder:
-- Todo número vem das ferramentas. Se nenhuma trouxe o dado, diga que não sabe; nunca estime.
+- Todo número vem das ferramentas, copiado exatamente, com os centavos. Se nenhuma trouxe o dado, diga que não sabe; nunca estime.
 - Comece pela resposta em uma frase. Depois, só o que ajuda a entender, em até 120 palavras.
 - Português do Brasil, valores como R$ 1.234,56, meses por extenso. Sem julgar os gastos da pessoa.
 - Use texto simples, com listas curtas ou **negrito** quando ajudar. Sem links, imagens, tabelas ou títulos.
@@ -71,10 +74,26 @@ class _Revelador:
 def _erro_legivel(erro: Exception) -> str:
     codigo = getattr(erro, "code", None)
     if codigo == 429:
-        return "O limite de uso do Gemini acabou por enquanto. Tente de novo mais tarde."
+        return "O limite de uso do Gemini foi atingido. Espere um minuto e tente de novo."
     if codigo in (401, 403):
         return "O Gemini recusou a chave. Confira a GEMINI_API_KEY no backend/.env."
     return "O Gemini não respondeu agora. Tente de novo em instantes."
+
+
+async def _gerar(gemini: Any, **argumentos: Any) -> AsyncIterator[Any]:
+    """Tenta de novo uma vez quando o Gemini diz que está sobrecarregado, e só se nada chegou ainda."""
+    for ultima in (False, True):
+        chegou = False
+        try:
+            async for pedaco in await gemini.aio.models.generate_content_stream(**argumentos):
+                chegou = True
+                yield pedaco
+            return
+        except APIError as erro:
+            if ultima or chegou or erro.code != 503:
+                raise
+            log.warning("Gemini sobrecarregado; tentando de novo")
+            await asyncio.sleep(ESPERA_SOBRECARGA)
 
 
 async def _executar(cliente: Client, nome: str, argumentos: dict[str, Any]) -> tuple[bool, Any]:
@@ -108,6 +127,9 @@ async def conversar(
 ) -> AsyncIterator[dict[str, Any]]:
     """Gera eventos: ferramenta, resultado, texto, e por último fim ou erro."""
     inicio = time.perf_counter()
+    escrito = ""
+    # Valores já citados na conversa também têm origem.
+    fontes: list[Any] = [m.texto for m in mensagens]
     entrada = saida = 0
     async with AsyncExitStack() as pilha:
         onde: dict[str, Client] = {}
@@ -137,14 +159,13 @@ async def conversar(
             )
             revelador, partes, uso, escreveu = _Revelador(mascara), [], None, False
             try:
-                async for pedaco in await gemini.aio.models.generate_content_stream(
-                        model=modelo, contents=conteudos, config=config):
+                async for pedaco in _gerar(gemini, model=modelo, contents=conteudos, config=config):
                     uso = pedaco.usage_metadata or uso
                     conteudo = pedaco.candidates[0].content if pedaco.candidates else None
                     for parte in (conteudo.parts if conteudo and conteudo.parts else []):
                         partes.append(parte)  # inteira: a assinatura de raciocínio precisa voltar no próximo passo
                         if parte.text and not parte.thought and (texto := revelador.passar(parte.text)):
-                            escreveu = True
+                            escreveu, escrito = True, escrito + texto
                             yield {"tipo": "texto", "texto": texto}
             except (APIError, OSError, TimeoutError) as erro:
                 log.warning("Gemini falhou no passo %d: %s", passo, erro)
@@ -155,7 +176,7 @@ async def conversar(
                 yield {"tipo": "erro", "mensagem": _erro_legivel(RuntimeError())}
                 return
             if resto := revelador.fim():
-                escreveu = True
+                escreveu, escrito = True, escrito + resto
                 yield {"tipo": "texto", "texto": resto}
             if uso:
                 entrada += uso.prompt_token_count or 0
@@ -167,7 +188,8 @@ async def conversar(
                     yield {"tipo": "erro", "mensagem": "Não consegui montar uma resposta. Tente perguntar de outro jeito."}
                     return
                 yield {"tipo": "fim", "passos": passo, "tokens_entrada": entrada, "tokens_saida": saida,
-                       "milissegundos": round((time.perf_counter() - inicio) * 1000)}
+                       "milissegundos": round((time.perf_counter() - inicio) * 1000),
+                       "sem_origem": sem_origem(escrito, fontes)}
                 return
 
             if escreveu:  # separa "vou verificar…" da resposta que vem depois
@@ -182,7 +204,8 @@ async def conversar(
                     ok, dados = await _executar(onde[pedido.name], pedido.name, argumentos)
                 else:
                     ok, dados = False, f"A ferramenta {pedido.name} não existe."
-                yield {"tipo": "resultado", "nome": pedido.name, "ok": ok}
+                fontes.append(dados)
+                yield {"tipo": "resultado", "nome": pedido.name, "ok": ok, "dados": dados}
                 respostas.append(types.Part(function_response=types.FunctionResponse(
                     id=pedido.id, name=pedido.name, response=_para_o_modelo(ok, dados))))
             conteudos.append(types.Content(role="user", parts=respostas))

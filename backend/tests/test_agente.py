@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 from google.genai import types
-from google.genai.errors import ClientError
+from google.genai.errors import ClientError, ServerError
 
 from api import criar_app
 from src.agente.agente import MAX_PASSOS, PERMITIDAS, Mensagem, conversar
@@ -100,7 +100,7 @@ def test_so_oferece_ferramentas_permitidas(config):
 def test_ferramenta_inventada_vira_erro_para_o_modelo(config):
     gemini = GeminiRoteirizado([("apagar_tudo", {})], "Não consigo fazer isso.")
     eventos = _rodar(config, gemini)
-    assert {"tipo": "resultado", "nome": "apagar_tudo", "ok": False} in eventos
+    assert eventos[1]["ok"] is False
     assert "erro" in gemini.pedidos[1].conteudos[-1].parts[0].function_response.response
 
 
@@ -137,6 +137,32 @@ def test_descricao_maliciosa_so_entra_como_dado(config_pix):
 def test_erro_do_gemini_vira_mensagem(config, codigo, trecho):
     [evento] = _rodar(config, GeminiRoteirizado("x", erro=ClientError(codigo, {"error": {"message": "x"}})))
     assert evento["tipo"] == "erro" and trecho in evento["mensagem"]
+
+
+def test_valor_copiado_errado_e_denunciado(config):
+    def roteiro(texto):
+        return _rodar(config, GeminiRoteirizado([("resumo_do_mes", {"mes": "2026-11"})], texto))[-1]["sem_origem"]
+
+    assert roteiro("Você gastou R$ 6.373,73.") == []
+    assert roteiro("Você gastou R$ 6.373,78.") == [6373.78]
+
+
+class SobrecarregadoPor(GeminiRoteirizado):
+    def __init__(self, vezes, *passos):
+        super().__init__(*passos)
+        self.vezes = vezes
+
+    async def generate_content_stream(self, **argumentos):
+        if self.vezes:
+            self.vezes -= 1
+            raise ServerError(503, {"error": {"message": "x"}})
+        return await super().generate_content_stream(**argumentos)
+
+
+@pytest.mark.parametrize("vezes, ultimo", [(1, "fim"), (2, "erro")])
+def test_sobrecarga_tenta_de_novo_uma_vez(config, monkeypatch, vezes, ultimo):
+    monkeypatch.setattr("src.agente.agente.ESPERA_SOBRECARGA", 0)
+    assert _rodar(config, SobrecarregadoPor(vezes, "Pronto."))[-1]["tipo"] == ultimo
 
 
 # ---------- POST /conversa ----------

@@ -59,14 +59,19 @@ def recorrentes(config: Config, mes: str | None = None) -> dict:
     df, periodo = _carregar(config, mes)
     rec = analise.recorrentes(df, periodo)
     confirmadas = rec[rec["status"] == "recorrente"]
+    parcelas = analise.parcelas(df, periodo)
     mensal = round(float(confirmadas["valor_mensal"].sum()), 2)
+    por_tipo = confirmadas.groupby("tipo_recorrente")["valor_mensal"].sum()
     return {
         "mes": str(periodo),
         "assinaturas": registros(confirmadas[confirmadas["tipo_recorrente"] == "assinatura"]),
         "contas_fixas": registros(confirmadas[confirmadas["tipo_recorrente"] == "conta fixa"]),
         "possiveis": registros(rec[rec["status"] == "possível"]),
-        "parcelas": registros(analise.parcelas(df, periodo)),
+        "parcelas": registros(parcelas),
         "alertas": analise.alertas(df, periodo),
+        "total_assinaturas": round(float(por_tipo.get("assinatura", 0)), 2),
+        "total_contas_fixas": round(float(por_tipo.get("conta fixa", 0)), 2),
+        "total_restante_parcelas": round(float(parcelas["valor_restante"].sum()), 2),
         "total_mensal": mensal,
         "total_anual": round(mensal * 12, 2),
     }

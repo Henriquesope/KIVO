@@ -24,8 +24,11 @@ def simular(df: pd.DataFrame, mes, cortes: dict[str, float] | None = None,
     chaves = rec["descricao"].map(normalizar)
     itens, cancelado = [], {}
     for nome in dict.fromkeys(cancelar):
-        achada = rec[chaves == normalizar(nome)]
-        if achada.empty:
+        procurado = normalizar(nome)
+        achada = rec[chaves == procurado]
+        if achada.empty and procurado:  # "Netflix" acha "Netflix.com", desde que não haja dúvida
+            achada = rec[chaves.map(lambda chave: procurado in chave).astype(bool)]
+        if len(achada) != 1:
             raise ValueError(f"'{nome}' não é uma cobrança recorrente. Opções: {', '.join(rec['descricao'])}")
         linha = achada.iloc[0]
         valor = float(linha["valor_mensal"])

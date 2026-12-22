@@ -42,6 +42,7 @@ def responder(conversa: Conversa, config: ConfigApp):
             config.cliente_agente, config.modelo_agente, [servidor_financas(config), servidor_gmail(config)],
             Mascara(df["descricao"]), str(df["data"].max().to_period("M")),
         ):
+            evento.pop("dados", None)  # o app só precisa saber que a consulta terminou
             yield f"data: {json.dumps(evento, ensure_ascii=False)}\n\n"
 
     return StreamingResponse(eventos(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})

@@ -147,6 +147,12 @@ def test_simulacao_nao_conta_a_economia_duas_vezes(df):
     assert tudo["economia_anual"] == pytest.approx(tudo["economia_mensal"] * 12)
 
 
+def test_simulacao_aceita_parte_do_nome_se_nao_houver_duvida(df):
+    assert simular(df, "2026-11", cancelar=["netflix"])["itens"][0]["alvo"] == "Netflix.com"
+    with pytest.raises(ValueError):
+        simular(df, "2026-11", cancelar=["exemplo"])
+
+
 def test_simulacao_recusa_alvo_desconhecido(df):
     for argumentos in ({"cancelar": ["Clube Inexistente"]}, {"cortes": {"Viagens": 0.5}},
                        {"cortes": {"Mercado": 1.5}}):

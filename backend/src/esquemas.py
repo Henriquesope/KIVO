@@ -101,6 +101,9 @@ class Recorrentes(BaseModel):
     possiveis: list[Recorrente]
     parcelas: list[Parcela]
     alertas: list[str]
+    total_assinaturas: float
+    total_contas_fixas: float
+    total_restante_parcelas: float
     total_mensal: float
     total_anual: float
 
