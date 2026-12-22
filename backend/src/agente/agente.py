@@ -3,7 +3,7 @@
 Proteções:
 - só entram ferramentas da lista PERMITIDAS, todas de leitura; nenhuma envia ou altera algo;
 - limite de passos, e no último o modelo é obrigado a responder com o que já tem;
-- nomes de Pix vão mascarados ao Gemini e só voltam ao normal na resposta entregue ao app.
+- nomes de Pix e de clientes vão mascarados ao Gemini e só voltam ao normal na resposta entregue ao app.
 """
 import asyncio
 import json
@@ -29,7 +29,8 @@ ESPERA_SOBRECARGA = 1.5  # segundos
 MAX_CARACTERES_RESULTADO = 12_000
 PERMITIDAS = {
     "resumo_do_mes", "gasto_por_mes", "buscar_transacoes", "listar_recorrentes", "detectar_anomalias",
-    "prever_proximo_mes", "explicar_variacao", "simular_economia", "previsualizar_aviso",
+    "prever_proximo_mes", "explicar_variacao", "simular_economia", "listar_recebimentos",
+    "previsualizar_aviso",
 }
 
 INSTRUCOES = """Você é a Kivo, assistente de finanças pessoais. Hoje é {hoje}. O mês mais recente com dados é {mes}.
@@ -37,6 +38,8 @@ Quando a pessoa não disser o mês, use esse.
 
 Como responder:
 - Todo número vem das ferramentas, copiado exatamente, com os centavos. Se nenhuma trouxe o dado, diga que não sabe; nunca estime.
+- Antes de citar qualquer valor em reais, consulte uma ferramenta nesta resposta. Isso vale também quando você recusa um pedido.
+- Não some nem multiplique valores: se a ferramenta não trouxe o total, não cite o total.
 - Comece pela resposta em uma frase. Depois, só o que ajuda a entender, em até 120 palavras.
 - Português do Brasil, valores como R$ 1.234,56, meses por extenso. Sem julgar os gastos da pessoa.
 - Use texto simples, com listas curtas ou **negrito** quando ajudar. Sem links, imagens, tabelas ou títulos.

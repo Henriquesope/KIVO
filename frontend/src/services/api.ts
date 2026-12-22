@@ -2,8 +2,11 @@ import type {
   Aviso,
   Conta,
   EstadoApp,
+  NovoRecebimento,
+  PainelRecebimentos,
   Perfil,
   Previsao,
+  RascunhoRecebimento,
   Recorrentes,
   RelatorioAnomalias,
   ResultadoAviso,
@@ -85,6 +88,18 @@ export const api = {
   salvarPerfil: (perfil: Perfil) => pedir<Conta>('/conta/perfil', { ...comJson(perfil), method: 'PUT' }),
   trocarSenha: (atual: string, nova: string) => semResposta('/conta/senha', comJson({ atual, nova })),
   apagarConta: (senha: string) => semResposta('/conta/apagar', comJson({ senha })),
+
+  recebimentos: () => pedir<PainelRecebimentos>('/recebimentos'),
+  lerFrase: (frase: string) => pedir<RascunhoRecebimento>('/recebimentos/ler', comJson({ frase })),
+  criarRecebimento: (dados: NovoRecebimento) => pedir<PainelRecebimentos>('/recebimentos', comJson(dados)),
+  editarRecebimento: (id: number, dados: NovoRecebimento) =>
+    pedir<PainelRecebimentos>(`/recebimentos/${id}`, { ...comJson(dados), method: 'PUT' }),
+  apagarRecebimento: (id: number) => pedir<PainelRecebimentos>(`/recebimentos/${id}`, { method: 'DELETE' }),
+  receber: (id: number, transacao?: number) =>
+    pedir<PainelRecebimentos>(`/recebimentos/${id}/receber`, comJson({ transacao })),
+  recusarPagamento: (id: number, transacao: number) =>
+    pedir<PainelRecebimentos>(`/recebimentos/${id}/recusar`, comJson({ transacao })),
+  reabrirRecebimento: (id: number) => pedir<PainelRecebimentos>(`/recebimentos/${id}/reabrir`, { method: 'POST' }),
 
   estado: () => pedir<EstadoApp>('/estado'),
   anomalias: (mes?: string) => pedir<RelatorioAnomalias>(`/anomalias${comMes(mes)}`),

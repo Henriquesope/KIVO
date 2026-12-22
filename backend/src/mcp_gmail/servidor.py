@@ -6,10 +6,9 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from src.config import Config
-from src.dados.banco import carregar_transacoes
-from src.dominio.privacidade import Mascara
 from src.servicos import avisos
 from src.servicos.financas import SemDados
+from src.servicos.recebimentos import mascara
 
 Mes = Annotated[str | None, Field(description="Mês AAAA-MM. Vazio usa o mais recente.")]
 
@@ -25,7 +24,7 @@ def criar_servidor(config: Config) -> MCPServer:
             aviso = avisos.montar_aviso(config, mes)
         except (ValueError, SemDados) as erro:
             raise ToolError(str(erro)) from erro
-        return Mascara(carregar_transacoes(config.caminho_banco)["descricao"]).ocultar(aviso)
+        return mascara(config).ocultar(aviso)
 
     @servidor.tool(annotations=ToolAnnotations(
         read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=True))

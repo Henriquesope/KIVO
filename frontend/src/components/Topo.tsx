@@ -5,6 +5,7 @@ import { Icone } from './Icone'
 const TELAS: { id: Tela; titulo: string }[] = [
   { id: 'resumo', titulo: 'Resumo' },
   { id: 'analises', titulo: 'Análises' },
+  { id: 'trabalho', titulo: 'Trabalho' },
   { id: 'conversar', titulo: 'Conversar' },
 ]
 
@@ -22,13 +23,15 @@ interface Props {
   mes?: string
   meses: string[]
   demo: boolean
+  empreende: boolean
   nome: string
   importando: boolean
   aoTrocarMes: (mes: string) => void
   aoImportar: () => void
 }
 
-export function Topo({ tela, mes, meses, demo, nome, importando, aoTrocarMes, aoImportar }: Props) {
+export function Topo({ tela, mes, meses, demo, empreende, nome, importando, aoTrocarMes, aoImportar }: Props) {
+  const telas = TELAS.filter((t) => empreende || t.id !== 'trabalho')
   return (
     <header className="sticky top-0 z-20 border-b border-linha bg-fundo/85 backdrop-blur-xl">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6">
@@ -38,13 +41,13 @@ export function Topo({ tela, mes, meses, demo, nome, importando, aoTrocarMes, ao
           {demo && <span className="text-sm text-tinta-2">Demo</span>}
         </a>
 
-        <nav aria-label="Telas" className="order-last grid w-full grid-cols-3 rounded-full bg-suave p-1 md:order-none md:mx-auto md:w-auto">
-          {TELAS.map((t) => (
+        <nav aria-label="Telas" className="order-last flex w-full rounded-full bg-suave p-1 md:order-none md:mx-auto md:w-auto">
+          {telas.map((t) => (
             <a
               key={t.id}
               href={`#/${t.id}`}
               aria-current={tela === t.id ? 'page' : undefined}
-              className={`flex min-h-9 items-center justify-center rounded-full px-5 text-[0.9375rem] transition-colors duration-150 ${
+              className={`flex min-h-9 flex-auto items-center justify-center rounded-full px-2 sm:px-5 text-[0.9375rem] transition-colors duration-150 ${
                 tela === t.id ? 'bg-folha font-medium text-tinta' : 'text-tinta-2 hover:text-tinta'
               }`}
             >

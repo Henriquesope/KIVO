@@ -18,7 +18,7 @@ from src.mcp_financas.servidor import criar_servidor
 
 FERRAMENTAS = {
     "resumo_do_mes", "gasto_por_mes", "buscar_transacoes", "listar_recorrentes", "detectar_anomalias",
-    "prever_proximo_mes", "explicar_variacao", "simular_economia",
+    "prever_proximo_mes", "explicar_variacao", "simular_economia", "listar_recebimentos",
 }
 
 

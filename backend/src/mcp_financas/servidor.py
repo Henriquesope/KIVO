@@ -7,10 +7,9 @@ from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
 from src.config import Config
-from src.dados.banco import carregar_transacoes
 from src.dominio.privacidade import Mascara
 from src.dominio.regras import CATEGORIAS
-from src.servicos import financas
+from src.servicos import financas, recebimentos
 
 INSTRUCOES = """Finanças pessoais de uma pessoa, a partir de extratos bancários já importados.
 Valores em reais. Meses no formato AAAA-MM. Transferências e pagamento de fatura não contam como gasto.
@@ -31,7 +30,7 @@ def criar_servidor(config: Config) -> MCPServer:
     servidor = MCPServer("kivo-financas", instructions=INSTRUCOES)
 
     def mascara() -> Mascara:
-        return Mascara(carregar_transacoes(config.caminho_banco)["descricao"])
+        return recebimentos.mascara(config)
 
     def protegido(resultado: Any) -> Any:
         return mascara().ocultar(resultado)
@@ -109,5 +108,18 @@ def criar_servidor(config: Config) -> MCPServer:
         """Quanto sobraria por mês e por ano cortando categorias ou cancelando assinaturas."""
         fracoes = {c.categoria: c.percentual / 100 for c in cortes or []}
         return protegido(financas.simulacao(config, mes, fracoes, [nome_real(c) for c in cancelar or []]))
+
+    @ferramenta
+    def listar_recebimentos() -> dict[str, Any]:
+        """O que a pessoa tem a receber por trabalhos que ela registrou: total em aberto, atrasados, por mês, quem
+        deve e o que já foi recebido. `proximo_mes` compara com a previsão de gastos, contando só esses trabalhos.
+        É dinheiro combinado, que ainda não está na conta."""
+        painel = recebimentos.painel(config)
+        campos = ("trabalho", "cliente", "valor", "previsto", "recebido_em", "situacao")
+        return protegido({
+            **{c: painel[c] for c in ("total_a_receber", "total_atrasado", "por_mes", "proximo_mes")},
+            "abertos": [{c: r[c] for c in campos} for r in painel["abertos"]],
+            "recebidos": [{c: r[c] for c in campos} for r in painel["recebidos"][:20]],
+        })
 
     return servidor

@@ -15,7 +15,7 @@ from pathlib import Path
 import pandas as pd
 
 from src.config import PASTA_DEMO, config_demo
-from src.dados import banco
+from src.dados import banco, recebimentos
 from src.dados.leitor import ler_varios
 from src.dominio.regras import aplicar_regras
 
@@ -25,6 +25,14 @@ ULTIMO_MES = "2026-11"
 
 SALARIO = 6200.00
 DIA_FATURA = 10
+DEPOSITO_PADARIA = 1500.00
+# trabalho, cliente, valor, meses depois do último, dia (None: só o mês), já recebido
+TRABALHOS = [
+    ("Site", "Padaria Imaginaria Ltda", DEPOSITO_PADARIA, 0, None, False),  # o depósito está no extrato
+    ("Logo", "Clinica Ficticia", 800.00, -1, 20, True),
+    ("Manutenção do site", "Oficina Inventada", 350.00, 1, 10, False),
+    ("Loja virtual", "Livraria Imaginaria", 2800.00, 2, None, False),
+]
 MESES_DE_CALOR = {12, 1, 2, 3}
 
 # descrição, compras por mês, valor médio, desvio
@@ -131,12 +139,16 @@ def _escrever_cartao(caminho: Path, itens: list[Lancamento], fatura_paga: float,
     tabela.to_csv(caminho, index=False, encoding="utf-8", float_format="%.2f")
 
 
-def _escrever_conta(caminho: Path, sorteio: random.Random, mes: pd.Period, fatura_paga: float) -> None:
+def _escrever_conta(caminho: Path, sorteio: random.Random, mes: pd.Period, fatura_paga: float,
+                    deposito: float = 0.0) -> None:
     linhas = [(_dia(mes, 1), SALARIO, "Transferência recebida pelo Pix - EMPRESA FICTICIA LTDA - "
                "00.000.000/0001-00 - BANCO EXEMPLO (0001) Agência: 1 Conta: 12345-6")]
     linhas += [(b.data, -b.valor, f"Pagamento de boleto efetuado - {b.descricao}") for b in _boletos(sorteio, mes)]
     if fatura_paga:
         linhas.append((_dia(mes, DIA_FATURA), -fatura_paga, "Pagamento de fatura"))
+    if deposito:
+        linhas.append((_dia(mes, 25), deposito, "Transferência recebida pelo Pix - PADARIA IMAGINARIA LTDA - "
+                       "00.000.000/0001-00 - BANCO EXEMPLO (0001) Agência: 1 Conta: 12345-6"))
     linhas.sort(key=lambda linha: linha[0])
     tabela = pd.DataFrame(
         [(f"{data:%d/%m/%Y}", valor, str(uuid.UUID(int=sorteio.getrandbits(128))), descricao)
@@ -154,9 +166,19 @@ def gerar_extratos(pasta: Path, ultimo_mes: str = ULTIMO_MES, semente: int = SEM
     fatura = 0.0
     for mes in meses:
         _escrever_cartao(pasta / f"nubank_cartao_{mes}.csv", cartao[mes], fatura, _dia(mes, DIA_FATURA))
-        _escrever_conta(pasta / f"nubank_conta_{mes}.csv", sorteio, mes, fatura)
+        _escrever_conta(pasta / f"nubank_conta_{mes}.csv", sorteio, mes, fatura,
+                        DEPOSITO_PADARIA if mes == meses[-1] else 0.0)
         fatura = round(sum(i.valor for i in cartao[mes]), 2)
     return anomalias
+
+
+def _gerar_trabalhos(caminho_banco: Path, ultimo_mes: str) -> None:
+    for trabalho, cliente, valor, depois, dia, recebido in TRABALHOS:
+        mes = pd.Period(ultimo_mes, freq="M") + depois
+        previsto = _dia(mes, dia).isoformat() if dia else str(mes)
+        id_recebimento = recebimentos.criar(caminho_banco, trabalho, cliente, valor, previsto)
+        if recebido:
+            recebimentos.marcar_recebido(caminho_banco, id_recebimento, previsto, None)
 
 
 def gerar_demo(pasta: Path = PASTA_DEMO, ultimo_mes: str = ULTIMO_MES, semente: int = SEMENTE) -> int:
@@ -170,6 +192,7 @@ def gerar_demo(pasta: Path = PASTA_DEMO, ultimo_mes: str = ULTIMO_MES, semente: 
     (pasta / "gabarito.json").write_text(
         json.dumps([asdict(a) for a in anomalias], ensure_ascii=False, indent=2), encoding="utf-8")
     novas, _ = banco.salvar_transacoes(config.caminho_banco, aplicar_regras(ler_varios(extratos)))
+    _gerar_trabalhos(config.caminho_banco, ultimo_mes)
     return novas
 
 

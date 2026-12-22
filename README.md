@@ -11,11 +11,14 @@ A Kivo lê extratos bancários em CSV, classifica os gastos e responde perguntas
 - **Explica a variação** entre dois meses, separando "comprou mais vezes" de "pagou mais caro".
 - **Prevê o próximo mês** com margem de erro, medida em meses passados.
 - **Simula cortes** e cancelamentos.
+- **Controla o que você tem a receber:** escreva "fiz um site e vou receber 1500 mês que vem", confira os campos e salve. Quando o depósito aparece no extrato, a Kivo pergunta se é o pagamento.
 - **Conversa:** um agente com Gemini escolhe ferramentas MCP e mostra quais consultou.
 - **Avisa pelo Gmail** se o mês ficou acima ou dentro do esperado.
 - **Tem contas com perfil:** cada pessoa vê só os próprios dados. Renda, limite e objetivo mudam o Resumo e o foco do chat.
 
 ![Tela Análises com dados de demonstração](docs/analises.png)
+
+![Tela Trabalho com dados de demonstração](docs/trabalho.png)
 
 ## Testar com dados falsos
 
@@ -50,7 +53,7 @@ Claude Desktop ────────┼────────────�
 
 - `src/dominio/`: as contas. Só pandas, sem banco, rede ou IA.
 - `src/servicos/`: junta dados e domínio. As rotas da API e as ferramentas MCP usam as mesmas funções, então a tela e o chat mostram o mesmo número.
-- `src/mcp_financas/`: 8 ferramentas, só de leitura.
+- `src/mcp_financas/`: 9 ferramentas, só de leitura.
 - `src/mcp_gmail/`: 2 ferramentas, mostrar e enviar o aviso.
 - `src/agente/`: o loop do agente, sem framework.
 
@@ -62,6 +65,7 @@ Claude Desktop ────────┼────────────�
 - **Descrição de extrato é dado, não ordem.** Qualquer pessoa pode escrever o que quiser em um Pix. A avaliação inclui um lançamento com uma instrução maliciosa.
 - **Nomes de pessoas em Pix viram apelidos** antes de ir para o Gemini e voltam ao normal na resposta. O resto da descrição, como o nome da loja, vai como está.
 - **Limite de 6 passos** por pergunta.
+- **A receber não é dinheiro na conta.** Trabalhos combinados ficam separados e nunca mudam o total de gastos. O Gemini só preenche os campos, e só a pessoa salva ou dá baixa. A frase vai para ele como foi escrita, com o nome do cliente, e a tela avisa antes. No chat, os clientes viram apelidos.
 - **Um banco por conta.** Os dados de cada conta ficam em uma pasta própria, e a API entrega aos serviços e ao chat só os caminhos da conta logada. Não há um filtro por usuário que uma consulta possa esquecer. Um teste percorre todas as rotas e falha se uma nova não exigir login.
 
 ## Contas
@@ -86,18 +90,18 @@ python -m src.ia.modelo treinar --conta voce@exemplo.com
 
 ## Avaliação
 
-São 19 perguntas com gabarito calculado pelo próprio código, sobre os dados da demo. Ela mede se a resposta traz o valor certo, se a ferramenta foi adequada e se todo valor citado veio de uma ferramenta.
+São 21 perguntas com gabarito calculado pelo próprio código, sobre os dados da demo. Ela mede se a resposta traz o valor certo, se a ferramenta foi adequada e se todo valor citado veio de uma ferramenta.
 
 | Medida | Resultado |
 | --- | --- |
-| Resposta certa | 18 de 18 |
-| Ferramenta certa | 18 de 18 |
-| Só valores vindos das ferramentas | 14 de 15 |
-| Tempo mediano / pior | 10.2 s / 16.4 s |
-| Tokens por pergunta (entrada / saída) | 3324 / 137 |
-| Custo de mil perguntas no plano pago | US$ 1.34 |
+| Resposta certa | 21 de 21 |
+| Ferramenta certa | 21 de 21 |
+| Só valores vindos das ferramentas | 19 de 19 |
+| Tempo mediano / pior | 5.5 s / 9.8 s |
+| Tokens por pergunta (entrada / saída) | 3631 / 152 |
+| Custo de mil perguntas no plano pago | US$ 1.47 |
 
-O detalhe de cada caso está em [resultado.md](backend/avaliacao/resultado.md). É a última de cinco rodadas completas, com `gemini-3.5-flash-lite` em 22/12/2026. Nela, uma das 19 perguntas ficou sem resposta por erro do Gemini, e o modelo multiplicou por 12 o total das assinaturas por conta própria: a conta estava certa, mas o valor não veio de uma ferramenta, e o chat avisa quando isso acontece. As rodadas anteriores tiveram um erro cada em duas delas e perguntas sem resposta por limite de uso ou sobrecarga do Gemini, e levaram a correções no agente e em uma pergunta ambígua. Os dados são falsos e as perguntas foram escritas junto com o sistema: serve para notar quando algo piora, não para prever o acerto no uso real.
+O detalhe de cada caso está em [resultado.md](backend/avaliacao/resultado.md). É a última de sete rodadas completas, com `gemini-3.5-flash-lite` em 22/12/2026, e as anteriores não foram todas limpas. Na sexta, o chat inventou o preço de uma assinatura sem consultar nada, e o relatório escondia isso, porque só conferia respostas que usaram ferramentas. A instrução do agente e a medida foram corrigidas. O modelo ainda pode copiar um centavo errado: aconteceu em uma repetição, e nesse caso o chat avisa na tela. Os dados são falsos e as perguntas foram escritas junto com o sistema: serve para notar quando algo piora, não para prever o acerto no uso real.
 
 Os alertas têm um teste à parte. Em 6 pessoas fictícias que não foram usadas para ajustar as regras, ele encontrou as 30 anomalias plantadas e deu 2 alarmes falsos em 108 meses.
 

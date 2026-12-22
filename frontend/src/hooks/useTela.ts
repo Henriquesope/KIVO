@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
-export type Tela = 'resumo' | 'analises' | 'conversar' | 'conta'
-const TELAS: Tela[] = ['resumo', 'analises', 'conversar', 'conta']
+export type Tela = 'resumo' | 'analises' | 'trabalho' | 'conversar' | 'conta'
+const TELAS: Tela[] = ['resumo', 'analises', 'trabalho', 'conversar', 'conta']
 
 const daUrl = (): Tela => TELAS.find((t) => window.location.hash === `#/${t}`) ?? 'resumo'
 

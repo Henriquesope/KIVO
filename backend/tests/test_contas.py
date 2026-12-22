@@ -68,10 +68,10 @@ def test_toda_rota_de_dados_exige_login(app):
         for metodo in metodos:
             if (metodo.upper(), caminho) in FORA_DO_LOGIN:
                 continue
-            r = cliente.request(metodo, caminho.replace("{id_transacao}", "1"))
+            r = cliente.request(metodo, caminho.replace("{id_transacao}", "1").replace("{id_recebimento}", "1"))
             assert r.status_code == 401, (metodo, caminho, r.status_code)
             vistas += 1
-    assert vistas >= 14
+    assert vistas >= 22
 
 
 def test_uma_conta_nao_ve_nem_altera_a_outra(app):

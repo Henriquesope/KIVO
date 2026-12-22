@@ -71,6 +71,7 @@ def recorrentes(config: Config, mes: str | None = None) -> dict:
         "parcelas": registros(parcelas),
         "alertas": analise.alertas(df, periodo),
         "total_assinaturas": round(float(por_tipo.get("assinatura", 0)), 2),
+        "total_assinaturas_anual": round(float(por_tipo.get("assinatura", 0)) * 12, 2),
         "total_contas_fixas": round(float(por_tipo.get("conta fixa", 0)), 2),
         "total_restante_parcelas": round(float(parcelas["valor_restante"].sum()), 2),
         "total_mensal": mensal,

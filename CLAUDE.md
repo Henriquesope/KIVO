@@ -36,11 +36,11 @@ backend/
   data/demo/           # gerado por src/gerar_demo.py (fora do Git)
   data/rotulados.csv   # categorias corrigidas, usadas no treino
   avaliacao/           # perguntas com gabarito para o chat: python -m avaliacao.rodar (usa o Gemini)
-  src/dominio/         # regras, analise, anomalias, previsao, variacao, simulacao, privacidade, perfil: só pandas
-  src/dados/           # leitor.py (CSV), banco.py (SQLite), contas.py (contas e sessões), gmail.py (envio)
-  src/ia/              # modelo.py (scikit-learn), gemini.py, classificador.py (junta os três)
-  src/servicos/        # financas.py, avisos.py, contas.py: usados pelas rotas e pelos servidores MCP
-  src/mcp_financas/    # 8 ferramentas só de leitura: python -m src.mcp_financas
+  src/dominio/         # regras, analise, anomalias, previsao, variacao, simulacao, privacidade, perfil, recebimentos: só pandas
+  src/dados/           # leitor.py (CSV), banco.py (SQLite), contas.py (contas e sessões), recebimentos.py, gmail.py (envio)
+  src/ia/              # modelo.py (scikit-learn), gemini.py, classificador.py (junta os três), frase.py (lê o trabalho escrito em texto)
+  src/servicos/        # financas.py, avisos.py, contas.py, recebimentos.py: usados pelas rotas e pelos servidores MCP
+  src/mcp_financas/    # 9 ferramentas só de leitura: python -m src.mcp_financas
   src/mcp_gmail/       # mostrar e enviar o aviso: python -m src.mcp_gmail
   src/agente/          # loop do chat com Gemini
   src/rotas/           # rotas da API por assunto
@@ -53,7 +53,7 @@ backend/
   tests/
 frontend/src/
   App.tsx              # decide entre entrar, perfil e Kivo.tsx (o app com conta aberta)
-  telas/               # Entrar, BoasVindas, Resumo, Analises, Conversar, Conta
+  telas/               # Entrar, BoasVindas, Resumo, Analises, Trabalho, Conversar, Conta
   components/ hooks/ services/
 ```
 
@@ -87,6 +87,7 @@ Dependências entre camadas: `rotas` → `agente` → `mcp_*` → `servicos` →
 ## Regras de negócio
 
 - "Pagamento de fatura" (conta) e "Pagamento recebido" (cartão) são o mesmo dinheiro: categoria `Transferências` e fora do total de gastos, senão conta duas vezes.
+- A receber (`recebimentos`) é dinheiro combinado, não na conta: nunca entra no total de gastos. Combinado só o mês, atrasa quando o mês acaba. Baixa por depósito só com a confirmação da pessoa.
 - Parcelas (`Parcela 3/10`): extrair parcela atual e total antes de normalizar a descrição.
 - Estorno reduz o gasto da categoria original.
 - Categorias: Alimentação, Mercado, Transporte, Moradia, Contas e Serviços, Assinaturas, Saúde, Educação, Lazer, Compras, Transferências, Outros.

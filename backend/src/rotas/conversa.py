@@ -7,11 +7,11 @@ from pydantic import BaseModel, Field
 
 from src.agente.agente import Mensagem, conversar
 from src.dados.banco import carregar_transacoes
-from src.dominio.privacidade import Mascara
 from src.mcp_financas.servidor import criar_servidor as servidor_financas
 from src.mcp_gmail.servidor import criar_servidor as servidor_gmail
 from src.rotas.comum import ConfigApp
 from src.servicos.financas import SemDados
+from src.servicos.recebimentos import mascara
 
 rotas = APIRouter(tags=["conversa"])
 
@@ -40,7 +40,7 @@ def responder(conversa: Conversa, config: ConfigApp):
         async for evento in conversar(
             [Mensagem(m.papel, m.texto) for m in conversa.mensagens],
             config.cliente_agente, config.modelo_agente, [servidor_financas(config), servidor_gmail(config)],
-            Mascara(df["descricao"]), str(df["data"].max().to_period("M")),
+            mascara(config), str(df["data"].max().to_period("M")),
             config.perfil.descrever(),
         ):
             evento.pop("dados", None)  # o app só precisa saber que a consulta terminou

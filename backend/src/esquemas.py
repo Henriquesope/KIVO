@@ -104,6 +104,7 @@ class Recorrentes(BaseModel):
     parcelas: list[Parcela]
     alertas: list[str]
     total_assinaturas: float
+    total_assinaturas_anual: float
     total_contas_fixas: float
     total_restante_parcelas: float
     total_mensal: float
@@ -232,6 +233,54 @@ class Conta(BaseModel):
     renda_mensal: float | None
     limite_mensal: float | None
     objetivo: Objetivo | None
+
+
+class RascunhoRecebimento(BaseModel):
+    trabalho: str
+    cliente: str
+    valor: float | None
+    previsto: str | None
+
+
+class Recebimento(BaseModel):
+    id: int
+    trabalho: str
+    cliente: str
+    valor: float
+    previsto: str
+    recebido_em: str | None
+    transacao: int | None
+    situacao: Literal["previsto", "atrasado", "recebido"]
+
+
+class PagamentoSugerido(BaseModel):
+    recebimento: int
+    transacao: int
+    data: str
+    descricao: str
+    valor: float
+
+
+class TotalMes(BaseModel):
+    mes: str
+    total: float
+
+
+class ProximoMes(BaseModel):
+    mes: str
+    entra: float
+    gasto_previsto: float
+    diferenca: float
+
+
+class PainelRecebimentos(BaseModel):
+    total_a_receber: float
+    total_atrasado: float
+    por_mes: list[TotalMes]
+    abertos: list[Recebimento]
+    recebidos: list[Recebimento]
+    proximo_mes: ProximoMes | None
+    sugestoes: list[PagamentoSugerido]
 
 
 def registros(df: pd.DataFrame) -> list[dict]:

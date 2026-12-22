@@ -9,9 +9,10 @@ import { Analises } from './telas/Analises'
 import { Conta } from './telas/Conta'
 import { Conversar } from './telas/Conversar'
 import { Resumo } from './telas/Resumo'
+import { Trabalho } from './telas/Trabalho'
 import type { Conta as DadosConta, EstadoApp } from './types'
 
-const TITULOS = { resumo: 'Resumo', analises: 'Análises', conversar: 'Conversar', conta: 'Conta' }
+const TITULOS = { resumo: 'Resumo', analises: 'Análises', trabalho: 'Trabalho', conversar: 'Conversar', conta: 'Conta' }
 
 function Esqueleto() {
   return (
@@ -34,10 +35,15 @@ interface Props {
 
 export function Kivo({ app, conta, aoMudarConta, aoSair }: Props) {
   const pedida = useTela()
-  const tela = app.demo && pedida === 'conta' ? 'resumo' : pedida
+  const empreende = conta.renda === 'conta_propria' || conta.renda === 'os_dois'
+  const semAcesso = (app.demo && pedida === 'conta') || (!empreende && pedida === 'trabalho')
+  const tela = semAcesso ? 'resumo' : pedida
+  // Estas não dependem de ter extrato.
+  const semExtrato = tela === 'conta' || tela === 'trabalho'
   const { estado, dados, categorias, erro, atualizando, meses, carregar, corrigir } = useDadosDoMes()
   const conversa = useConversa()
   const [importando, setImportando] = useState(false)
+  const [importacoes, setImportacoes] = useState(0) // extrato novo pode trazer o pagamento de um trabalho
   const [categoria, setCategoria] = useState(TODAS)
 
   useEffect(() => {
@@ -56,6 +62,7 @@ export function Kivo({ app, conta, aoMudarConta, aoSair }: Props) {
         mes={dados?.resumo.mes}
         meses={meses}
         demo={app.demo}
+        empreende={empreende}
         nome={conta.nome}
         importando={importando}
         aoTrocarMes={trocarMes}
@@ -67,12 +74,15 @@ export function Kivo({ app, conta, aoMudarConta, aoSair }: Props) {
       <main className="mx-auto max-w-5xl px-4 pt-8 pb-20 sm:px-6 sm:pt-12" aria-busy={atualizando}>
         {/* Sem mês: a API devolve o mais recente, que costuma ser o que acabou de chegar. */}
         <Upload
-          aberto={tela !== 'conta' && (importando || estado === 'vazio')}
+          aberto={tela !== 'conta' && (importando || (estado === 'vazio' && !semExtrato))}
           primeiro={estado === 'vazio'}
           avisar={conta.gmail}
           aoAbrir={() => setImportando(true)}
           aoFechar={() => setImportando(false)}
-          aoEnviar={() => carregar()}
+          aoEnviar={() => {
+            setImportacoes((n) => n + 1)
+            carregar()
+          }}
         />
 
         {erro && (
@@ -93,9 +103,11 @@ export function Kivo({ app, conta, aoMudarConta, aoSair }: Props) {
           />
         )}
 
-        {tela !== 'conta' && estado === 'carregando' && <Esqueleto />}
+        {tela === 'trabalho' && <Trabalho key={importacoes} ligado={app.chat} />}
 
-        {tela !== 'conta' && estado === 'pronto' && dados && (
+        {!semExtrato && estado === 'carregando' && <Esqueleto />}
+
+        {!semExtrato && estado === 'pronto' && dados && (
           <div key={`${tela}-${dados.resumo.mes}`} className="surgir">
             {tela === 'resumo' && (
               <Resumo
@@ -109,7 +121,7 @@ export function Kivo({ app, conta, aoMudarConta, aoSair }: Props) {
               />
             )}
             {tela === 'analises' && <Analises dados={dados} demo={app.demo} />}
-            {tela === 'conversar' && <Conversar conversa={conversa} ligado={app.chat} />}
+            {tela === 'conversar' && <Conversar conversa={conversa} ligado={app.chat} empreende={empreende} />}
           </div>
         )}
       </main>

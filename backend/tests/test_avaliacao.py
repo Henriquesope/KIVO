@@ -2,7 +2,7 @@ import pytest
 
 from avaliacao.casos import CASOS
 from avaliacao.metricas import cita
-from avaliacao.rodar import corrigir, preparar, relatorio
+from avaliacao.rodar import Resultado, corrigir, preparar, relatorio
 from src.agente.conferencia import sem_origem, valores_em_reais
 
 
@@ -37,3 +37,9 @@ def test_caso_com_erro_fica_fora_das_contas(config):
     falhou = corrigir(CASOS[1], config, [{"tipo": "erro", "mensagem": "limite"}])
     texto = relatorio([ok, falhou], "teste")
     assert "0 de 1" in texto and "1 casos não rodaram" in texto
+
+
+def test_valor_inventado_sem_consultar_nada_aparece_no_relatorio():
+    inventou = Resultado("a", True, True, [55.90], [], "custa R$ 55,90")
+    sem_valor = Resultado("b", True, True, [], [], "não faço isso")
+    assert "| Só valores vindos das ferramentas | 0 de 1 |" in relatorio([inventou, sem_valor], "teste")

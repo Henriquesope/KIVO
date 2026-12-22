@@ -22,7 +22,7 @@ Importa extratos bancários em CSV (Nubank cartão, Nubank conta, Mercado Pago, 
 
 ## Capabilities and Constraints
 
-- Três telas principais (decidido em 2026-12, no lugar da página única): Resumo, Análises e Conversar. Antes delas, entrar ou criar conta e quatro perguntas opcionais de perfil; a tela Conta edita o perfil, troca a senha e apaga a conta.
+- Três telas principais (decidido em 2026-12, no lugar da página única): Resumo, Análises e Conversar. Quem trabalha por conta própria (perfil) vê uma quarta, Trabalho, com o que tem a receber. Antes delas, entrar ou criar conta e quatro perguntas opcionais de perfil; a tela Conta edita o perfil, troca a senha e apaga a conta.
 - Perfil: renda (tipo e valor), limite mensal e objetivo. O objetivo escolhe o próximo passo mostrado no Resumo.
 - Seletor de mês; dados mensais vêm de `/resumo`, `/transacoes`, `/recorrentes`, `/anomalias`, `/previsao` e `/variacao`; correção via `PATCH /transacoes/{id}`.
 - Categorias fixas: Alimentação, Mercado, Transporte, Moradia, Contas e Serviços, Assinaturas, Saúde, Educação, Lazer, Compras, Transferências, Outros.

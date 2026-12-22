@@ -20,6 +20,7 @@ const CONSULTAS: Record<string, string> = {
   prever_proximo_mes: 'previsão',
   explicar_variacao: 'comparação entre meses',
   simular_economia: 'simulação de economia',
+  listar_recebimentos: 'trabalhos a receber',
   previsualizar_aviso: 'aviso por e-mail',
 }
 
@@ -70,9 +71,10 @@ function Resposta({ fala, ativa, aoTentar }: { fala: Fala; ativa: boolean; aoTen
 interface Props {
   conversa: ReturnType<typeof useConversa>
   ligado: boolean
+  empreende: boolean
 }
 
-export function Conversar({ conversa, ligado }: Props) {
+export function Conversar({ conversa, ligado, empreende }: Props) {
   const { falas, respondendo, enviar, parar, limpar, tentarDeNovo } = conversa
   const [texto, setTexto] = useState('')
   const fim = useRef<HTMLDivElement>(null)
@@ -114,7 +116,7 @@ export function Conversar({ conversa, ligado }: Props) {
         <div className="my-auto pb-8">
           <h1 className="text-3xl font-semibold tracking-[-0.025em] text-balance sm:text-4xl">O que você quer saber sobre seus gastos?</h1>
           <ul className="mt-6 divide-y divide-linha border-y border-linha">
-            {SUGESTOES.map((s) => (
+            {(empreende ? [...SUGESTOES.slice(0, 3), 'Quanto tenho a receber e quem está atrasado?'] : SUGESTOES).map((s) => (
               <li key={s}>
                 <button type="button" onClick={() => mandar(s)} className="group flex min-h-13 w-full cursor-pointer items-center justify-between gap-4 py-2.5 text-left hover:text-destaque">
                   {s}
@@ -171,7 +173,7 @@ export function Conversar({ conversa, ligado }: Props) {
           )}
         </div>
         <p className="mt-2 px-3 text-[0.8125rem] text-tinta-2">
-          Sua pergunta, os dados consultados e as respostas do seu perfil vão para o Gemini, do Google. Nomes de pessoas em Pix viram apelidos antes de sair daqui.
+          Sua pergunta, os dados consultados e as respostas do seu perfil vão para o Gemini, do Google. Nomes de pessoas em Pix e de clientes viram apelidos antes de sair daqui.
         </p>
       </form>
       <div ref={fim} />

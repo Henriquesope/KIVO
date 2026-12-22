@@ -1,4 +1,4 @@
-"""Troca o nome de quem está do outro lado de um Pix por um apelido antes de o texto ir para uma IA."""
+"""Troca o nome de quem está do outro lado de um Pix, e o dos clientes, por um apelido antes de o texto ir para uma IA."""
 import hashlib
 import re
 
@@ -12,8 +12,8 @@ def _apelido(nome: str) -> str:
 
 
 class Mascara:
-    def __init__(self, descricoes=()):
-        nomes = {m.group(2).strip() for d in descricoes if (m := PADRAO_PIX.match(d))}
+    def __init__(self, descricoes=(), clientes=()):
+        nomes = {m.group(2).strip() for d in descricoes if (m := PADRAO_PIX.match(d))} | set(clientes)
         self._por_apelido = {_apelido(n): n for n in nomes}
         # Do maior para o menor: "Ana Maria" antes de "Ana".
         ordem = sorted(nomes, key=len, reverse=True)

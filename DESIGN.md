@@ -28,4 +28,5 @@ Aplicativo de uso (não página de venda): claro, neutro e silencioso, para o n�
 
 - **Resumo:** quanto foi, se é normal, para onde foi, transações.
 - **Análises:** o que fugiu, por que mudou, próximo mês, dia a dia, simulação, recorrentes, aviso.
+- **Trabalho** (só para quem trabalha por conta própria): total a receber, depósito para confirmar, novo trabalho, próximo mês, em aberto, recebidos.
 - **Conversar:** pergunta, ferramentas consultadas, resposta.

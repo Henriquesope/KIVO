@@ -21,13 +21,13 @@ from src.agente.agente import Mensagem, conversar
 from src.agente.conferencia import sem_origem
 from src.caminhos import BACKEND
 from src.config import MODELO_AGENTE_PADRAO, Config, config_demo
-from src.dados.banco import carregar_transacoes, salvar_transacoes
-from src.dominio.privacidade import Mascara
+from src.dados.banco import salvar_transacoes
 from src.dominio.regras import aplicar_regras
 from src.gerar_demo import gerar_demo
 from src.ia.gemini import criar_cliente
 from src.mcp_financas.servidor import criar_servidor as servidor_financas
 from src.mcp_gmail.servidor import criar_servidor as servidor_gmail
+from src.servicos.recebimentos import mascara as mascara_da_conta
 
 RELATORIO = BACKEND / "avaliacao" / "resultado.md"
 # Dólares por 1 milhão de tokens (entrada, saída), plano pago, consultados em 22/12/2026:
@@ -92,7 +92,7 @@ def corrigir(caso: Caso, config: Config, eventos: list[dict]) -> Resultado:
 
 async def avaliar(casos: list[Caso], config: Config, gemini, modelo: str, por_minuto: int) -> list[Resultado]:
     cadenciado, resultados = Cadenciado(gemini, por_minuto), []
-    mascara = Mascara(carregar_transacoes(config.caminho_banco)["descricao"])
+    mascara = mascara_da_conta(config)
 
     for caso in casos:
         cadenciado.espera = 0.0
@@ -112,7 +112,8 @@ def relatorio(resultados: list[Resultado], modelo: str) -> str:
     linhas = [f"# Avaliação do agente\n\nModelo `{modelo}`, {date.today():%d/%m/%Y}, dados falsos da demo.\n"]
     if n:
         tempos = sorted(r.milissegundos for r in validos)
-        citam = [r for r in validos if r.usadas]
+        # Valor inventado sem consultar nada é o pior caso, então também entra na conta.
+        citam = [r for r in validos if r.usadas or r.sem_origem]
         linhas += [
             "| Medida | Resultado |", "| --- | --- |",
             f"| Resposta certa | {sum(r.resposta_certa for r in validos)} de {n} |",

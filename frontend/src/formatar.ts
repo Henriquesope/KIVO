@@ -47,3 +47,14 @@ export function lerReais(texto: string): number | null | undefined {
 
 export const emReais = (valor: number | null) =>
   valor === null ? '' : valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+/** "2027-01" → "janeiro de 2027"; "2027-01-15" → "15/01/2027". */
+export const dataCombinada = (data: string) =>
+  data.length === 7 ? mesPorExtenso(data) : data.split('-').reverse().join('/')
+
+/** Meses "AAAA-MM" em volta de hoje: mesesAPartirDe(hoje, -2, 15) começa dois meses atrás. */
+export const mesesAPartirDe = (hoje: Date, inicio: number, quantos: number) =>
+  Array.from({ length: quantos }, (_, i) => {
+    const d = new Date(hoje.getFullYear(), hoje.getMonth() + inicio + i, 1)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+  })

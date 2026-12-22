@@ -84,6 +84,7 @@ export interface Recorrentes {
   parcelas: Parcela[]
   alertas: string[]
   total_assinaturas: number
+  total_assinaturas_anual: number
   total_contas_fixas: number
   total_restante_parcelas: number
   total_mensal: number
@@ -207,4 +208,38 @@ export interface Conta extends Perfil {
   perfil_visto: boolean
   /** O aviso por e-mail está ligado para esta conta. */
   gmail: boolean
+}
+
+export interface NovoRecebimento {
+  trabalho: string
+  cliente: string
+  valor: number
+  /** Só o mês ("2027-01") ou um dia ("2027-01-15"). */
+  previsto: string
+}
+
+/** O que o Gemini entendeu da frase; o que ele não achou vem vazio. */
+export interface RascunhoRecebimento {
+  trabalho: string
+  cliente: string
+  valor: number | null
+  previsto: string | null
+}
+
+export interface Recebimento extends NovoRecebimento {
+  id: number
+  recebido_em: string | null
+  transacao: number | null
+  situacao: 'previsto' | 'atrasado' | 'recebido'
+}
+
+export interface PainelRecebimentos {
+  total_a_receber: number
+  total_atrasado: number
+  por_mes: { mes: string; total: number }[]
+  abertos: Recebimento[]
+  recebidos: Recebimento[]
+  proximo_mes: { mes: string; entra: number; gasto_previsto: number; diferenca: number } | null
+  /** Depósitos do extrato que parecem ser o pagamento de um trabalho em aberto. */
+  sugestoes: { recebimento: number; transacao: number; data: string; descricao: string; valor: number }[]
 }

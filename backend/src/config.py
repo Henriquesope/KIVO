@@ -12,7 +12,7 @@ from src.ia.modelo import MODELO_PADRAO, ROTULADOS_PADRAO
 BANCO_PADRAO = DADOS / "gastos.db"
 PASTA_DEMO = DADOS / "demo"
 PASTA_CONTAS = DADOS / "contas"
-PERFIL_DEMO = Perfil(renda="salario", renda_mensal=6200.0, objetivo="guardar")
+PERFIL_DEMO = Perfil(renda="os_dois", renda_mensal=6200.0, objetivo="guardar")
 # O chat faz várias chamadas por pergunta, então pesa mais a rapidez do que o tamanho do modelo.
 MODELO_AGENTE_PADRAO = "gemini-3.5-flash-lite"
 
