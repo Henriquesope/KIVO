@@ -3,20 +3,18 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from src.analise import (
+from src.dados.leitor import COLUNAS, ler_varios
+from src.dominio.analise import (
     alertas,
     gastos,
-    grafico_evolucao,
-    grafico_mes,
-    main,
     parcelas,
     recorrentes,
     tabela_mes_categoria,
     top_gastos,
     total_por_categoria,
 )
-from src.leitor import COLUNAS, ler_varios
-from src.regras import aplicar_regras
+from src.dominio.regras import aplicar_regras
+from src.relatorio import grafico_evolucao, grafico_mes, main
 
 EXEMPLOS = Path(__file__).resolve().parent.parent / "data" / "exemplos"
 

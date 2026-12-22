@@ -1,353 +1,143 @@
 @import "tailwindcss";
 
 @theme static {
-  --font-sans: "Segoe UI Variable Display", "Segoe UI Variable Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 
-  /* Fundo azul-marinho e vidro */
-  --color-fundo: #0b1236;
-  --color-vidro: rgb(255 255 255 / 0.08);
-  --color-vidro-forte: rgb(255 255 255 / 0.16);
-  --color-borda: rgb(214 222 255 / 0.18);
-  --color-linha: rgb(214 222 255 / 0.1);
+  --color-fundo: #f5f5f7;
+  --color-folha: #ffffff;
+  --color-suave: #ececf0;
+  --color-linha: #dedee3;
 
-  /* Tinta */
-  --color-tinta: #f4f6ff;
-  --color-tinta-2: #cdd3f2;
-  --color-tinta-3: #a9b2e0;
+  --color-tinta: #1d1d1f;
+  --color-tinta-2: #62626a;
 
-  /* Destaques */
-  --color-lavanda: #a9b6ff;
-  --color-azul: #6f8cff;
-  --color-violeta: #8b7cf6;
-  --color-positivo: #6ee7a8;
-  --color-aviso: #f6c768;
-  --color-critico: #ff8f8f;
+  /* Um destaque só: ação, seleção e o mês em foco. */
+  --color-destaque: #0066cc;
+  --color-botao: #0069d6;
+  --color-botao-forte: #0058b8;
 
-  /* Superfícies sólidas (menus nativos, texto sobre botão claro) */
-  --color-menu: #1a2150;
-  --color-sobre-claro: #141a3d;
+  /* Gráficos: neutro para o contexto, destaque para o foco, quente para aumento. */
+  --color-barra: #c3c3cb;
+  --color-aumento: #c2500a;
 
-  /* Gráficos: linha do mês, minigráficos e as seis cores de categoria */
-  --color-grafico: #7c8cff;
-  --color-spark-1: #8b9bff;
-  --color-spark-2: #9d8cff;
-  --color-serie-1: #7c9cff;
-  --color-serie-2: #67d4f5;
-  --color-serie-3: #6ee7a8;
-  --color-serie-4: #b197fc;
-  --color-serie-5: #f7a8d8;
-  --color-serie-6: #f6c768;
+  --color-acima: #b3420a;
+  --color-dentro: #1c7a3c;
+  --color-critico: #c0242c;
 
-  --radius-vidro: 18px;
-  --ease-saida: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-saida: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-fundo: #0c0c0e;
+    --color-folha: #1a1a1d;
+    --color-suave: #29292d;
+    --color-linha: #333338;
+    --color-tinta: #f5f5f7;
+    --color-tinta-2: #a5a5ad;
+    --color-destaque: #3d94f5;
+    --color-barra: #55555e;
+    --color-aumento: #e8833a;
+    --color-acima: #ffa566;
+    --color-dentro: #5fd083;
+    --color-critico: #ff7b7b;
+  }
 }
 
 :root {
-  color-scheme: dark;
-  accent-color: var(--color-azul);
-  caret-color: var(--color-lavanda);
+  color-scheme: light dark;
+  accent-color: var(--color-botao);
+  caret-color: var(--color-destaque);
+  scrollbar-color: var(--color-barra) transparent;
 }
 
 body {
-  @apply min-h-screen text-tinta antialiased;
-  background-color: var(--color-fundo);
+  @apply min-h-dvh bg-fundo text-tinta antialiased;
+  font-size: 1rem;
+  line-height: 1.5;
   font-variant-numeric: tabular-nums;
 }
 
-/* Luz atrás do vidro. O vidro só lê como vidro se houver contraste de luz atrás dele:
-   lençóis diagonais claros de lavanda sobre o marinho, mais focos violeta e azul nos cantos. */
-body::before,
-body::after {
-  content: "";
-  position: fixed;
-  inset: -15%;
-  z-index: -1;
-  pointer-events: none;
-}
-
-body::before {
-  background:
-    radial-gradient(38rem 24rem at 6% 96%, rgb(124 92 255 / 0.85), transparent 70%),
-    radial-gradient(44rem 22rem at 62% 108%, rgb(84 118 255 / 0.75), transparent 70%),
-    radial-gradient(34rem 26rem at 100% 0%, rgb(196 206 255 / 0.7), transparent 65%),
-    radial-gradient(60rem 34rem at 28% 0%, rgb(56 72 180 / 0.8), transparent 70%),
-    linear-gradient(160deg, #0d1540 0%, #0a1033 55%, #111a4a 100%);
-  filter: blur(20px);
-}
-
-/* As faixas de luz diagonais, mais nítidas, como reflexos numa placa de vidro. */
-body::after {
-  background:
-    linear-gradient(115deg, transparent 41%, rgb(214 222 255 / 0.32) 46.5%, rgb(150 166 255 / 0.22) 49%, transparent 55%),
-    linear-gradient(115deg, transparent 57%, rgb(180 192 255 / 0.3) 61%, transparent 65%),
-    linear-gradient(115deg, transparent 22%, rgb(120 136 255 / 0.18) 27%, transparent 32%);
-  filter: blur(14px);
-}
-
 ::selection {
-  background: rgb(169 182 255 / 0.35);
-  color: #fff;
+  background: color-mix(in srgb, var(--color-destaque) 25%, transparent);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-lavanda);
+  outline: 3px solid color-mix(in srgb, var(--color-destaque) 65%, transparent);
   outline-offset: 2px;
-  border-radius: 10px;
-}
-
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(214 222 255 / 0.25) transparent;
-}
-
-html {
-  scroll-behavior: smooth;
-  /* Espaço para a barra fixa do topo no celular; no desktop a barra é lateral. */
-  scroll-padding-top: 6rem;
-}
-
-@media (min-width: 64rem) {
-  html {
-    scroll-padding-top: 1.5rem;
-  }
 }
 
 @layer components {
-  /* O painel de vidro, segundo a receita do glassmorfismo:
-     - preenchimento branco translúcido (mais claro no topo-esquerda, onde bate a luz);
-     - desfoque forte com saturação, para a luz de trás virar cor dentro do painel;
-     - borda em degradê: aresta clara em cima/esquerda, quase sumida embaixo/direita;
-     - sombra macia por baixo, para o painel flutuar sobre o fundo.
-     Importante: nenhum ancestral de um .vidro pode ter backdrop-filter, filter ou opacity < 1,
-     senão o navegador isola o painel e ele deixa de ver a luz do fundo. */
-  .vidro {
-    position: relative;
-    isolation: isolate;
-    background:
-      linear-gradient(135deg, rgb(255 255 255 / 0.22) 0%, rgb(232 236 255 / 0.11) 45%, rgb(232 236 255 / 0.07) 100%);
-    border: 1px solid transparent;
-    border-radius: var(--radius-vidro);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.3),
-      inset 0 -1px 0 rgb(255 255 255 / 0.05),
-      0 30px 60px -30px rgb(3 6 30 / 0.75),
-      0 10px 24px -12px rgb(3 6 30 / 0.45);
-    backdrop-filter: blur(20px) saturate(140%) brightness(1.1);
-    -webkit-backdrop-filter: blur(20px) saturate(140%) brightness(1.1);
+  .titulo-secao {
+    @apply text-[1.375rem] leading-tight font-semibold tracking-[-0.015em] text-balance;
   }
 
-  .vidro::before {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    z-index: -1;
-    border-radius: inherit;
-    padding: 1px;
-    background: linear-gradient(
-      140deg,
-      rgb(255 255 255 / 0.6) 0%,
-      rgb(255 255 255 / 0.18) 28%,
-      rgb(255 255 255 / 0.06) 55%,
-      rgb(255 255 255 / 0.22) 100%
-    );
-    mask:
-      linear-gradient(#000 0 0) content-box exclude,
-      linear-gradient(#000 0 0);
-    pointer-events: none;
+  /* Folha branca sem sombra nem borda: a diferença de tom já separa do fundo. */
+  .folha {
+    @apply rounded-2xl bg-folha;
   }
 
-  /* Vidro dentro de vidro (o card do mês na lateral): sem desfoque próprio, só a camada mais clara. */
-  .vidro-interno {
-    background: linear-gradient(135deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.05));
-    border: 1px solid rgb(255 255 255 / 0.16);
-    border-radius: 16px;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
+  .botao {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-botao px-5 text-[0.9375rem] font-medium text-white transition-colors duration-150 hover:bg-botao-forte active:bg-botao-forte disabled:cursor-default disabled:opacity-45;
   }
 
-  /* Só o que é clicável reage ao mouse; painel de leitura não finge ser botão. */
-  .vidro-clicavel {
-    transition: box-shadow 200ms var(--ease-saida), transform 200ms var(--ease-saida);
-  }
-  .vidro-clicavel:hover {
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.4),
-      0 30px 60px -30px rgb(3 6 30 / 0.75),
-      0 10px 24px -12px rgb(3 6 30 / 0.45);
-  }
-  .vidro-clicavel:active {
-    transform: scale(0.97);
+  .botao-quieto {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-suave px-4 text-[0.9375rem] font-medium text-tinta transition-colors duration-150 hover:bg-linha disabled:cursor-default disabled:opacity-45;
   }
 
-  /* Área de toque de 44px sem mudar o desenho: o alvo cresce por fora, invisível. */
-  .alvo-ampliado {
-    position: relative;
+  .botao-quieto[aria-pressed="true"] {
+    @apply bg-tinta text-fundo;
   }
-  .alvo-ampliado::after {
-    content: "";
-    position: absolute;
-    inset: -8px -4px;
+
+  .link {
+    @apply cursor-pointer font-medium text-destaque underline-offset-4 hover:underline;
   }
 
   .campo {
-    @apply rounded-[12px] border border-borda bg-vidro px-3 py-2 text-sm text-tinta transition-colors;
-  }
-  .campo:hover:not(:disabled) {
-    background: var(--color-vidro-forte);
-  }
-  .campo::placeholder {
-    color: var(--color-tinta-3);
-  }
-  .campo option,
-  .campo-quieto option {
-    background: var(--color-menu);
-    color: var(--color-tinta);
+    @apply min-h-11 cursor-pointer rounded-full bg-suave px-4 text-[0.9375rem] text-tinta;
   }
 
-  /* Select discreto da tabela: parece texto em repouso, vira campo no hover e no foco. */
-  .campo-quieto {
-    @apply min-h-11 rounded-[10px] border border-transparent bg-transparent px-2 py-1 text-sm text-tinta transition-colors;
-  }
-  .campo-quieto:hover:not(:disabled),
-  .campo-quieto:focus-visible {
-    border-color: var(--color-borda);
-    background: var(--color-vidro);
+  .campo option {
+    @apply bg-folha text-tinta;
   }
 
-  /* Botão claro de vidro, como o "Saiba mais" da referência. */
-  .botao {
-    @apply inline-flex items-center justify-center gap-2 rounded-[12px] px-4 py-2 text-sm font-semibold text-sobre-claro transition-[background-color,transform] duration-200;
-    background: rgb(236 239 255 / 0.92);
-  }
-  .botao:hover:not(:disabled) {
-    background: #fff;
-  }
-  .botao:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-  .botao:disabled {
-    opacity: 0.55;
+  .surgir {
+    animation: surgir 260ms var(--ease-saida);
   }
 
-  .pilula {
-    @apply rounded-full px-3 py-1 text-sm text-tinta-2 transition-colors;
-  }
-  .pilula:hover {
-    color: var(--color-tinta);
-  }
-  .pilula[aria-pressed="true"] {
-    @apply bg-vidro-forte font-semibold text-tinta;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
+  .pulso {
+    animation: pulso 1200ms ease-out;
   }
 
-  .link-suave {
-    @apply inline-flex items-center gap-1 text-sm text-tinta-2 transition-colors hover:text-tinta;
+  .pensando {
+    animation: pensando 1400ms ease-in-out infinite;
   }
-}
-
-/* A moldura grande do desktop: uma placa de vidro bem fina em volta de tudo.
-   Sem backdrop-filter de propósito (ver a nota no .vidro). */
-@media (min-width: 64rem) {
-  .moldura {
-    background: linear-gradient(150deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.02) 60%, rgb(255 255 255 / 0.05));
-    border: 1px solid rgb(255 255 255 / 0.16);
-    border-radius: 32px;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.22),
-      0 40px 80px -40px rgb(3 6 30 / 0.8);
-  }
-}
-
-/* ---------- Movimento ----------
-   Os painéis assentam em sequência, saindo do desfoque. Começa quase visível,
-   então nada some se a animação não rodar. */
-@keyframes assentar {
-  from {
-    opacity: 0.25;
-    transform: translateY(12px) scale(0.985);
-    filter: blur(6px);
-  }
-}
-
-.assentar {
-  animation: assentar 750ms var(--ease-saida) both;
-  animation-delay: calc(var(--ordem, 0) * 70ms);
-}
-
-@keyframes crescer {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-.crescer {
-  transform-origin: left;
-  animation: crescer 900ms var(--ease-saida) both;
-  animation-delay: calc(300ms + var(--ordem, 0) * 80ms);
-}
-
-@keyframes pulso {
-  0% {
-    background-color: rgb(169 182 255 / 0.28);
-  }
-  100% {
-    background-color: transparent;
-  }
-}
-
-.pulso {
-  animation: pulso 1200ms var(--ease-saida);
-}
-
-/* Minigráficos: a linha se desenha e a área aparece por baixo. */
-@keyframes desenhar {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
-
-.desenhar {
-  stroke-dasharray: 1;
-  animation: desenhar 1200ms var(--ease-saida) 250ms both;
 }
 
 @keyframes surgir {
   from {
-    opacity: 0;
+    opacity: 0.4;
   }
 }
 
-.surgir {
-  animation: surgir 900ms ease-out 500ms both;
+@keyframes pulso {
+  from {
+    background: color-mix(in srgb, var(--color-destaque) 18%, transparent);
+  }
 }
 
-/* As ondas do banner respiram devagar, defasadas. */
-@keyframes respirar {
+@keyframes pensando {
   50% {
-    transform: translate(-10px, 6px) scale(1.03);
+    opacity: 0.45;
   }
 }
 
-.onda {
-  transform-origin: 100% 100%;
-  animation: respirar 9s ease-in-out infinite;
-}
-
-.onda-2 {
-  animation-duration: 12s;
-  animation-delay: -4s;
-}
-
-/* Um só lugar para quem pede menos movimento no sistema. */
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  .assentar,
-  .crescer,
-  .pulso,
-  .desenhar,
-  .surgir,
-  .onda {
-    animation: none;
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }

@@ -8,15 +8,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api import criar_app
-from src.gemini import (
+from src.config import Config
+from src.dados.leitor import COLUNAS, ler_varios
+from src.dominio.regras import OUTROS, aplicar_regras, normalizar
+from src.ia.gemini import (
     MODELO_PADRAO,
     carregar_cache,
     classificar_com_gemini,
     criar_cliente,
 )
-from src.leitor import COLUNAS, ler_varios
-from src.modelo import CATEGORIAS
-from src.regras import OUTROS, aplicar_regras, normalizar
+from src.ia.modelo import CATEGORIAS
 
 EXEMPLOS = Path(__file__).resolve().parent.parent / "data" / "exemplos"
 
@@ -152,13 +153,13 @@ def test_criar_cliente_depende_da_chave(monkeypatch):
 
 
 def test_upload_usa_o_gemini(tmp_path, cache):
-    app = criar_app(
+    app = criar_app(Config(
         caminho_banco=tmp_path / "gastos.db",
         caminho_rotulados=tmp_path / "rotulados.csv",
         caminho_modelo=tmp_path / "sem_modelo.joblib",
         cliente_gemini=GeminiFalso({"loja exemplo": "Compras"}),
         caminho_cache_gemini=cache,
-    )
+    ))
     cliente = TestClient(app)
     caminho = EXEMPLOS / "nubank_cartao_2026-11.csv"
     cliente.post("/extratos", files={"arquivo": (caminho.name, caminho.read_bytes(), "text/csv")})

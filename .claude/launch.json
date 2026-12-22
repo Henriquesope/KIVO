@@ -8,6 +8,12 @@
       "port": 8000
     },
     {
+      "name": "api-demo",
+      "runtimeExecutable": "backend/.venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "uvicorn", "api:app", "--app-dir", "backend", "--env-file", "backend/demo.env", "--port", "8000"],
+      "port": 8000
+    },
+    {
       "name": "front",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "frontend", "run", "dev"],

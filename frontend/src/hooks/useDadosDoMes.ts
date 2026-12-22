@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { coresPorCategoria } from '../cores'
 import { api, ErroApi } from '../services/api'
-import type { Recorrentes, Resumo, Transacao } from '../types'
+import type { Previsao, Recorrentes, RelatorioAnomalias, Resumo, Transacao, Variacao } from '../types'
 
 export interface Dados {
   resumo: Resumo
@@ -9,6 +8,9 @@ export interface Dados {
   /** Do mês anterior, só para saber quantos dias o extrato dele cobre. */
   transacoesAnteriores?: Transacao[]
   recorrentes: Recorrentes
+  relatorio: RelatorioAnomalias
+  previsao: Previsao
+  variacao: Variacao
 }
 
 export type Estado = 'carregando' | 'vazio' | 'pronto' | 'erro'
@@ -33,13 +35,16 @@ export function useDadosDoMes() {
       const resumo = await api.resumo(mes)
       const indice = resumo.evolucao.findIndex((m) => m.mes === resumo.mes)
       const mesAnterior = indice > 0 ? resumo.evolucao[indice - 1].mes : undefined
-      const [transacoes, recorrentes, transacoesAnteriores] = await Promise.all([
+      const [transacoes, recorrentes, transacoesAnteriores, relatorio, previsao, variacao] = await Promise.all([
         api.transacoes(resumo.mes),
         api.recorrentes(resumo.mes),
         mesAnterior ? api.transacoes(mesAnterior) : Promise.resolve(undefined),
+        api.anomalias(resumo.mes),
+        api.previsao(resumo.mes),
+        api.variacao(resumo.mes),
       ])
       if (meu !== pedido.current) return
-      setDados({ resumo, transacoes, transacoesAnteriores, recorrentes })
+      setDados({ resumo, transacoes, transacoesAnteriores, recorrentes, relatorio, previsao, variacao })
       setEstado('pronto')
       setErro(null) // o aviso de erro só sai quando um carregamento dá certo
     } catch (e) {
@@ -47,6 +52,7 @@ export function useDadosDoMes() {
       if (e instanceof ErroApi && e.status === 404) {
         setDados(null)
         setEstado('vazio')
+        setErro(null)
       } else {
         setErro(mensagem(e))
         setEstado((atual) => (atual === 'pronto' ? atual : 'erro'))
@@ -83,7 +89,6 @@ export function useDadosDoMes() {
     return true
   }
 
-  const cores = useMemo(() => coresPorCategoria(dados?.resumo.evolucao ?? []), [dados?.resumo.evolucao])
   const meses = useMemo(() => {
     if (!dados) return []
     const todos = new Set(dados.resumo.evolucao.map((m) => m.mes))
@@ -91,5 +96,5 @@ export function useDadosDoMes() {
     return [...todos].sort().reverse()
   }, [dados])
 
-  return { estado, dados, categorias, erro, atualizando, cores, meses, carregar, corrigir }
+  return { estado, dados, categorias, erro, atualizando, meses, carregar, corrigir }
 }

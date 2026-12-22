@@ -3,13 +3,12 @@ import { ehTransferencia, filtrarTransacoes, precisaRevisar, TODAS } from '../fi
 import { diaMes, reais } from '../formatar'
 import type { Transacao } from '../types'
 import { Icone } from './Icone'
-import { Painel } from './Painel'
 
 interface Props {
-  ordem: number
   transacoes: Transacao[]
   categorias: string[]
-  busca: string
+  categoria: string
+  aoFiltrar: (categoria: string) => void
   /** Devolve se salvou. */
   aoCorrigir: (id: number, categoria: string) => Promise<boolean>
 }
@@ -22,8 +21,8 @@ interface Correcao {
 
 const TEMPO_DESFAZER = 6000
 
-export function TabelaTransacoes({ ordem, transacoes, categorias, busca, aoCorrigir }: Props) {
-  const [filtroCategoria, setFiltroCategoria] = useState(TODAS)
+export function TabelaTransacoes({ transacoes, categorias, categoria, aoFiltrar, aoCorrigir }: Props) {
+  const [busca, setBusca] = useState('')
   const [soRevisar, setSoRevisar] = useState(false)
   const [mostrarTransferencias, setMostrarTransferencias] = useState(false)
   const [salvando, setSalvando] = useState<number | null>(null)
@@ -47,7 +46,7 @@ export function TabelaTransacoes({ ordem, transacoes, categorias, busca, aoCorri
   }, [ultima])
 
   const { visiveis, aRevisar, transferencias } = filtrarTransacoes(transacoes, {
-    categoria: filtroCategoria,
+    categoria,
     busca,
     soRevisar,
     mostrarTransferencias,
@@ -84,7 +83,7 @@ export function TabelaTransacoes({ ordem, transacoes, categorias, busca, aoCorri
         disabled={salvando === t.id}
         onChange={(e) => trocar(t.id, t.categoria, e.target.value)}
         aria-label={`Categoria de ${t.descricao}`}
-        className={`campo-quieto ${className}`}
+        className={`-ml-2 min-h-9 cursor-pointer rounded-lg bg-transparent px-1 hover:bg-suave disabled:opacity-50 [&>option]:bg-folha ${className}`}
       >
         {categorias.map((c) => (
           <option key={c}>{c}</option>
@@ -94,7 +93,7 @@ export function TabelaTransacoes({ ordem, transacoes, categorias, busca, aoCorri
   }
 
   const valor = (t: Transacao) => (
-    <span className={`whitespace-nowrap ${t.tipo === 'entrada' ? 'text-positivo' : ''}`}>
+    <span className={`whitespace-nowrap ${t.tipo === 'entrada' ? 'text-dentro' : ''}`}>
       {t.tipo === 'entrada' ? '+' : '−'} {reais(t.valor)}
     </span>
   )
@@ -110,7 +109,7 @@ export function TabelaTransacoes({ ordem, transacoes, categorias, busca, aoCorri
           <button
             type="button"
             onClick={() => trocar(t.id, t.categoria, falhou)}
-            className="alvo-ampliado font-medium text-lavanda underline underline-offset-4"
+            className="link"
           >
             Tentar de novo
           </button>
@@ -118,7 +117,7 @@ export function TabelaTransacoes({ ordem, transacoes, categorias, busca, aoCorri
       )
     if (t.corrigida)
       return (
-        <span className="inline-flex items-center gap-1 text-[13px] text-tinta-3" title="Categoria corrigida por você">
+        <span className="inline-flex items-center gap-1 text-[13px] text-tinta-2" title="Categoria corrigida por você">
           <Icone nome="lapis" className="h-3.5 w-3.5" />
           corrigida
         </span>
@@ -126,8 +125,8 @@ export function TabelaTransacoes({ ordem, transacoes, categorias, busca, aoCorri
     if (precisaRevisar(t))
       return (
         <span
-          className="inline-flex items-center gap-1 rounded-full bg-aviso/15 px-2 py-0.5 text-[13px] text-aviso"
-          title="O app não soube classificar"
+          className="inline-flex items-center gap-1 text-[13px] text-acima"
+          title="A Kivo não soube classificar"
         >
           <Icone nome="alerta" className="h-3 w-3" />
           revisar
@@ -144,63 +143,51 @@ export function TabelaTransacoes({ ordem, transacoes, categorias, busca, aoCorri
         : 'Nada encontrado com esse filtro.'
 
   return (
-    <Painel
-      ordem={ordem}
-      id="transacoes"
-      titulo="Transações"
-      acao={
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+    <section id="transacoes" aria-labelledby="titulo-transacoes" className="scroll-mt-28">
+      <h2 id="titulo-transacoes" className="titulo-secao">Transações</h2>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <label className="flex min-h-11 w-full items-center gap-2 rounded-full bg-suave px-4 focus-within:outline-3 focus-within:outline-destaque/65 sm:w-64">
+          <Icone nome="busca" className="h-4.5 w-4.5 shrink-0 text-tinta-2" />
+          <input
+            type="search"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar"
+            aria-label="Buscar transação"
+            className="min-w-0 flex-1 bg-transparent placeholder:text-tinta-2 focus:outline-none"
+          />
+        </label>
+        <select value={categoria} onChange={(e) => aoFiltrar(e.target.value)} aria-label="Filtrar por categoria" className="campo">
+          <option value={TODAS}>Todas as categorias</option>
+          {categorias.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </select>
+        {(aRevisar > 0 || soRevisar) && (
+          <button type="button" aria-pressed={soRevisar} onClick={() => setSoRevisar((v) => !v)} className="botao-quieto">
+            Sem categoria ({aRevisar})
+          </button>
+        )}
+        {transferencias > 0 && (
           <button
             type="button"
-            aria-pressed={soRevisar}
-            onClick={() => setSoRevisar((v) => !v)}
-            className="pilula alvo-ampliado inline-flex items-center gap-1.5"
+            aria-pressed={mostrarTransferencias}
+            onClick={() => setMostrarTransferencias((v) => !v)}
+            className="botao-quieto"
+            title="Pagamento de fatura e Pix ficam fora do total de gastos"
           >
-            {aRevisar > 0 ? (
-              <>
-                <span className="h-2 w-2 rounded-full bg-aviso" aria-hidden />
-                Revisar · {aRevisar}
-              </>
-            ) : (
-              <>
-                <Icone nome="ok" className="h-3.5 w-3.5" />
-                Tudo revisado
-              </>
-            )}
+            Transferências ({transferencias})
           </button>
-          {transferencias > 0 && (
-            <button
-              type="button"
-              aria-pressed={mostrarTransferencias}
-              onClick={() => setMostrarTransferencias((v) => !v)}
-              className="pilula alvo-ampliado"
-              title="Pagamento de fatura e Pix entre contas ficam fora do total de gastos"
-            >
-              Transferências · {transferencias}
-            </button>
-          )}
-          <select
-            value={filtroCategoria}
-            onChange={(e) => setFiltroCategoria(e.target.value)}
-            aria-label="Filtrar por categoria"
-            className="campo w-full sm:w-auto"
-          >
-            <option value={TODAS}>Todas as categorias</option>
-            {categorias.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </div>
-      }
-    >
+        )}
+      </div>
       {visiveis.length === 0 ? (
         <p className="py-10 text-center text-sm text-tinta-2">{vazio}</p>
       ) : (
         <>
           {/* Celular: um cartão por transação, sem rolagem lateral. */}
-          <ul className="-mx-6 mt-4 divide-y divide-linha border-t border-linha text-sm sm:hidden">
+          <ul className="mt-4 divide-y divide-linha border-t border-linha sm:hidden">
             {visiveis.map((t) => (
-              <li key={t.id} className={`px-6 py-3 ${estadoLinha(t)}`}>
+              <li key={t.id} className={`py-3 ${estadoLinha(t)}`}>
                 <p className="truncate font-medium">{t.descricao}</p>
                 <div className="mt-1 flex items-center justify-between text-tinta-2">
                   <span>{diaMes(t.data)}</span>
@@ -214,30 +201,30 @@ export function TabelaTransacoes({ ordem, transacoes, categorias, busca, aoCorri
             ))}
           </ul>
 
-          <div className="-mx-6 mt-4 hidden overflow-x-auto sm:block">
-            <table className="w-full min-w-[34rem] text-sm">
+          <div className="mt-4 hidden sm:block">
+            <table className="w-full table-fixed text-[0.9375rem]">
               <thead>
                 <tr className="border-b border-linha text-left text-tinta-2">
-                  <th className="py-2.5 pl-6 font-medium">Data</th>
+                  <th className="w-20 py-2.5 font-medium">Data</th>
                   <th className="py-2.5 font-medium">Descrição</th>
-                  <th className="py-2.5 font-medium">Categoria</th>
-                  <th className="py-2.5 pr-6 text-right font-medium">Valor</th>
+                  <th className="w-72 py-2.5 font-medium">Categoria</th>
+                  <th className="w-36 py-2.5 text-right font-medium">Valor</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-linha">
                 {visiveis.map((t) => (
-                  <tr key={t.id} className={`transition-colors hover:bg-vidro ${estadoLinha(t)}`}>
-                    <td className="py-2 pr-3 pl-6 text-tinta-2">{diaMes(t.data)}</td>
-                    <td className="max-w-64 truncate py-2 pr-3" title={t.descricao}>
+                  <tr key={t.id} className={`${estadoLinha(t)}`}>
+                    <td className="py-1.5 pr-3 text-tinta-2">{diaMes(t.data)}</td>
+                    <td className="truncate py-1.5 pr-4" title={t.descricao}>
                       {t.descricao}
                     </td>
-                    <td className="py-2 pr-3">
+                    <td className="py-1.5 pr-3">
                       <span className="flex items-center gap-2">
                         {seletorCategoria(t)}
                         {marca(t)}
                       </span>
                     </td>
-                    <td className="py-2 pr-6 text-right">{valor(t)}</td>
+                    <td className="py-1.5 text-right">{valor(t)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -249,21 +236,21 @@ export function TabelaTransacoes({ ordem, transacoes, categorias, busca, aoCorri
       {/* Fica sempre no DOM para o leitor de tela anunciar quando o texto aparece. */}
       <div aria-live="polite" className="sticky bottom-4 z-10 flex justify-center">
         {ultima && (
-          <p className="vidro mt-4 flex items-center gap-3 rounded-full px-4 py-2 text-sm">
-            <Icone nome="ok" className="h-4 w-4 text-positivo" />
+          <p className="mt-4 flex items-center gap-3 rounded-full bg-tinta px-5 py-2.5 text-[0.9375rem] text-fundo">
+            <Icone nome="ok" className="h-4 w-4" />
             <span>
               {ultima.de} → <strong className="font-semibold">{ultima.para}</strong>
             </span>
             <button
               type="button"
               onClick={desfazer}
-              className="alvo-ampliado font-medium text-lavanda underline underline-offset-4"
+              className="cursor-pointer font-medium underline underline-offset-4"
             >
               Desfazer
             </button>
           </p>
         )}
       </div>
-    </Painel>
+    </section>
   )
 }

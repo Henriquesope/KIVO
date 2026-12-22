@@ -4,7 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api import criar_app
-from src.modelo import carregar_rotulados, salvar_modelo, treinar
+from src.config import Config
+from src.ia.modelo import carregar_rotulados, salvar_modelo, treinar
 
 EXEMPLOS = Path(__file__).resolve().parent.parent / "data" / "exemplos"
 ROTULADOS_EXEMPLO = EXEMPLOS / "rotulados" / "rotulados_exemplo.csv"
@@ -12,11 +13,11 @@ FRONT = "http://localhost:5173"
 
 
 def _cliente(tmp_path, modelo=None) -> TestClient:
-    app = criar_app(
+    app = criar_app(Config(
         caminho_banco=tmp_path / "gastos.db",
         caminho_rotulados=tmp_path / "rotulados.csv",
         caminho_modelo=modelo or tmp_path / "sem_modelo.joblib",
-    )
+    ))
     return TestClient(app)
 
 

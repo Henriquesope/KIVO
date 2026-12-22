@@ -1,6 +1,18 @@
-import type { Recorrentes, ResultadoEnvio, Resumo, Transacao } from '../types'
+import type {
+  Aviso,
+  EstadoApp,
+  Previsao,
+  Recorrentes,
+  RelatorioAnomalias,
+  ResultadoAviso,
+  ResultadoEnvio,
+  Resumo,
+  Simulacao,
+  Transacao,
+  Variacao,
+} from '../types'
 
-const BASE = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000'
+export const BASE = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000'
 
 export class ErroApi extends Error {
   status: number
@@ -19,19 +31,29 @@ function mensagemDoErro(corpo: unknown, status: number): string {
   return `A API respondeu com erro ${status}.`
 }
 
-async function pedir<T>(caminho: string, opcoes?: RequestInit): Promise<T> {
+// Resposta crua, já com os erros traduzidos: o chat lê o corpo aos poucos.
+export async function abrir(caminho: string, opcoes?: RequestInit): Promise<Response> {
   let resposta: Response
   try {
     resposta = await fetch(`${BASE}${caminho}`, opcoes)
-  } catch {
+  } catch (erro) {
+    if (opcoes?.signal?.aborted) throw erro
     throw new ErroApi(`Não consegui falar com a API em ${BASE}. O back-end está rodando?`, 0)
   }
   if (!resposta.ok) {
     const corpo = await resposta.json().catch(() => null)
     throw new ErroApi(mensagemDoErro(corpo, resposta.status), resposta.status)
   }
-  return resposta.json() as Promise<T>
+  return resposta
 }
+
+const pedir = async <T>(caminho: string, opcoes?: RequestInit) => (await abrir(caminho, opcoes)).json() as Promise<T>
+
+export const comJson = (corpo: unknown): RequestInit => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(corpo),
+})
 
 const comMes = (mes?: string) => (mes ? `?mes=${encodeURIComponent(mes)}` : '')
 
@@ -40,6 +62,15 @@ export const api = {
   resumo: (mes?: string) => pedir<Resumo>(`/resumo${comMes(mes)}`),
   transacoes: (mes?: string) => pedir<Transacao[]>(`/transacoes${comMes(mes)}`),
   recorrentes: (mes?: string) => pedir<Recorrentes>(`/recorrentes${comMes(mes)}`),
+
+  estado: () => pedir<EstadoApp>('/estado'),
+  anomalias: (mes?: string) => pedir<RelatorioAnomalias>(`/anomalias${comMes(mes)}`),
+  previsao: (mes?: string) => pedir<Previsao>(`/previsao${comMes(mes)}`),
+  variacao: (mes?: string) => pedir<Variacao>(`/variacao${comMes(mes)}`),
+  aviso: (mes?: string) => pedir<Aviso>(`/avisos${comMes(mes)}`),
+  enviarAviso: (mes?: string, reenviar = false) => pedir<ResultadoAviso>('/avisos', comJson({ mes, reenviar })),
+  simular: (mes: string, cortes: Record<string, number>, cancelar: string[], signal?: AbortSignal) =>
+    pedir<Simulacao>('/simulacao', { ...comJson({ mes, cortes, cancelar }), signal }),
 
   enviarExtrato(arquivo: File) {
     const corpo = new FormData()

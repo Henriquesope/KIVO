@@ -3,8 +3,9 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from src.leitor import ler_varios
-from src.modelo import (
+from src.dados.leitor import ler_varios
+from src.dominio.regras import OUTROS, aplicar_regras, resumo_outros
+from src.ia.modelo import (
     CATEGORIAS,
     avaliar,
     carregar_modelo,
@@ -16,7 +17,6 @@ from src.modelo import (
     salvar_modelo,
     treinar,
 )
-from src.regras import OUTROS, aplicar_regras, resumo_outros
 
 EXEMPLOS = Path(__file__).resolve().parent.parent / "data" / "exemplos"
 ROTULADOS_EXEMPLO = EXEMPLOS / "rotulados" / "rotulados_exemplo.csv"
