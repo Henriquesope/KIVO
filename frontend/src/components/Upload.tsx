@@ -1,11 +1,17 @@
-import { useEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { api, ErroApi } from '../services/api'
+import type { StatusMes } from '../types'
 import { Icone } from './Icone'
 
 interface Props {
-  ordem: number
+  aberto: boolean
+  /** Ainda não há dados: a importação é a tela inteira. */
+  primeiro: boolean
+  /** Gmail ligado: confere o mês e avisa por e-mail depois de importar. */
+  avisar: boolean
+  aoAbrir: () => void
+  aoFechar: () => void
   aoEnviar: () => void
-  destaque?: boolean
 }
 
 interface Resultado {
@@ -21,8 +27,14 @@ const NOMES_BANCO: Record<string, string> = {
   inter_conta: 'Inter conta',
 }
 
-// O banner recebe arquivos arrastados, então é uma <section> própria em vez de um Painel.
-export function Upload({ ordem, aoEnviar, destaque = false }: Props) {
+const AVISOS: Record<StatusMes, string> = {
+  acima: 'gastos acima do esperado',
+  dentro: 'gastos dentro do esperado',
+  abaixo: 'gastos abaixo do normal',
+  sem_historico: 'resumo do mês',
+}
+
+export function Upload({ aberto, primeiro, avisar, aoAbrir, aoFechar, aoEnviar }: Props) {
   const entrada = useRef<HTMLInputElement>(null)
   const [arrastando, setArrastando] = useState(false)
   const [enviando, setEnviando] = useState(false)
@@ -51,14 +63,25 @@ export function Upload({ ordem, aoEnviar, destaque = false }: Props) {
     }
     setResultados(novos)
     setEnviando(false)
-    if (novos.some((r) => r.ok)) aoEnviar()
+    if (!novos.some((r) => r.ok)) return
+    aoEnviar()
+    if (!avisar) return
+    // Um aviso por lote, e não por arquivo: no meio do lote o mês ainda está incompleto.
+    try {
+      const r = await api.enviarAviso()
+      if (r.enviado) setResultados([...novos, { arquivo: '', texto: `Aviso enviado para o seu e-mail: ${AVISOS[r.status]}.`, ok: true }])
+    } catch {
+      setResultados([...novos, { arquivo: '', texto: 'Os extratos foram salvos, mas o aviso por e-mail não saiu.', ok: false }])
+    }
   }
 
-  // Soltar o arquivo fora do banner faria o navegador abrir o CSV no lugar do app.
-  // A página inteira aceita a soltura e manda para cá; o banner trata a dele antes (defaultPrevented).
+  // Soltar o arquivo fora do painel faria o navegador abrir o CSV no lugar do app.
+  // A página inteira aceita a soltura e manda para cá; o painel trata a dele antes (defaultPrevented).
   const enviarAtual = useRef(enviar)
+  const abrirAtual = useRef(aoAbrir)
   useEffect(() => {
     enviarAtual.current = enviar
+    abrirAtual.current = aoAbrir
   })
   useEffect(() => {
     const sobre = (e: globalThis.DragEvent) => {
@@ -67,7 +90,8 @@ export function Upload({ ordem, aoEnviar, destaque = false }: Props) {
     const solta = (e: globalThis.DragEvent) => {
       if (e.defaultPrevented || !e.dataTransfer?.files.length) return
       e.preventDefault()
-      document.getElementById('importar')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      abrirAtual.current()
+      window.scrollTo({ top: 0, behavior: 'smooth' })
       enviarAtual.current([...e.dataTransfer.files])
     }
     window.addEventListener('dragover', sobre)
@@ -84,6 +108,8 @@ export function Upload({ ordem, aoEnviar, destaque = false }: Props) {
     enviar([...evento.dataTransfer.files])
   }
 
+  if (!aberto) return null
+
   return (
     <section
       id="importar"
@@ -94,77 +120,53 @@ export function Upload({ ordem, aoEnviar, destaque = false }: Props) {
       }}
       onDragLeave={() => setArrastando(false)}
       onDrop={soltar}
-      className={`vidro assentar relative overflow-hidden p-7 transition-[border-color] duration-200 ${
-        arrastando ? 'border-lavanda' : ''
-      } ${destaque ? 'min-h-72' : 'min-h-56'}`}
-      style={{ '--ordem': ordem } as CSSProperties}
+      className={`mb-12 rounded-2xl bg-folha p-6 outline-2 -outline-offset-2 transition-[outline-color] duration-150 sm:p-8 ${
+        arrastando ? 'outline-destaque' : 'outline-transparent'
+      }`}
     >
-      <Onda />
-      <div className="relative max-w-md">
-        <h2 className="text-2xl font-semibold tracking-[-0.02em]">
-          {enviando ? 'Enviando os extratos…' : arrastando ? 'Pode soltar' : 'Importe novos extratos'}
-        </h2>
-        <p className="mt-2 text-[15px] text-tinta-2">
-          Arraste os CSVs para cá ou escolha os arquivos. Nubank cartão, Nubank conta, Mercado Pago e Inter conta.
-        </p>
-        <button type="button" disabled={enviando} onClick={() => entrada.current?.click()} className="botao mt-6">
-          Escolher arquivos <Icone nome="seta" className="h-4 w-4" />
-        </button>
-        <input
-          ref={entrada}
-          type="file"
-          accept=".csv,text/csv"
-          multiple
-          hidden
-          onChange={(e) => {
-            enviar([...(e.target.files ?? [])])
-            e.target.value = ''
-          }}
-        />
-        {resultados.length > 0 && (
-          <ul className="mt-4 space-y-1.5 text-sm" aria-live="polite">
-            {resultados.map((r) => (
-              <li key={r.arquivo} className={`flex items-center gap-2 ${r.ok ? 'text-positivo' : 'text-critico'}`}>
-                <Icone nome={r.ok ? 'ok' : 'erro'} className="h-4 w-4 shrink-0" />
-                <span>
-                  <strong>{r.arquivo}</strong> — {r.texto}
-                </span>
-              </li>
-            ))}
-          </ul>
+      <div className="flex items-start justify-between gap-4">
+        <div className="max-w-prose">
+          {primeiro ? (
+            <h1 className="text-3xl font-semibold tracking-[-0.025em]">Importe seu primeiro extrato</h1>
+          ) : (
+            <h2 className="titulo-secao">Importar extratos</h2>
+          )}
+          <p className="mt-2 text-tinta-2">
+            Baixe o CSV no site do banco e solte aqui. Funciona com Nubank (cartão e conta), Mercado Pago e Inter. Os extratos
+            ficam neste computador. Com uma chave do Gemini, só a descrição do que a Kivo não souber classificar vai para o Google.
+          </p>
+        </div>
+        {!primeiro && (
+          <button type="button" onClick={aoFechar} aria-label="Fechar importação" className="botao-quieto w-11 shrink-0 px-0">
+            <Icone nome="erro" className="h-4 w-4" />
+          </button>
         )}
       </div>
+      <button type="button" disabled={enviando} onClick={() => entrada.current?.click()} className="botao mt-5">
+        {enviando ? 'Lendo os extratos…' : arrastando ? 'Pode soltar' : 'Escolher arquivos'}
+      </button>
+      <input
+        ref={entrada}
+        type="file"
+        accept=".csv,text/csv"
+        multiple
+        hidden
+        onChange={(e) => {
+          enviar([...(e.target.files ?? [])])
+          e.target.value = ''
+        }}
+      />
+      <ul className="mt-4 space-y-1.5 text-[0.9375rem]" aria-live="polite">
+        {resultados.map((r, i) => (
+          <li key={i} className="flex items-start gap-2">
+            <Icone nome={r.ok ? 'ok' : 'erro'} className={`mt-0.5 h-4.5 w-4.5 shrink-0 ${r.ok ? 'text-dentro' : 'text-critico'}`} />
+            <span className="min-w-0 break-words">
+              {r.arquivo && <strong className="font-medium">{r.arquivo}: </strong>}
+              {r.texto}
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
-  )
-}
-
-// Ondas de luz azul e violeta no lado direito do banner, desenhadas em SVG.
-function Onda() {
-  return (
-    <svg
-      viewBox="0 0 600 300"
-      preserveAspectRatio="xMaxYMid slice"
-      className="pointer-events-none absolute inset-y-0 right-0 h-full w-full sm:w-3/4"
-      aria-hidden
-    >
-      <defs>
-        <linearGradient id="onda-a" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0%" stopColor="#3b4fd8" stopOpacity="0" />
-          <stop offset="55%" stopColor="#5b6cf0" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#b9c3ff" stopOpacity="0.9" />
-        </linearGradient>
-        <linearGradient id="onda-b" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0%" stopColor="#7b5cf0" stopOpacity="0" />
-          <stop offset="60%" stopColor="#8f6cf5" stopOpacity="0.6" />
-          <stop offset="100%" stopColor="#d4c8ff" stopOpacity="0.8" />
-        </linearGradient>
-        <filter id="onda-desfoque">
-          <feGaussianBlur stdDeviation="3" />
-        </filter>
-      </defs>
-      <path className="onda" d="M140 300 C 300 260, 330 120, 460 90 S 580 10, 600 0 L600 300 Z" fill="url(#onda-a)" />
-      <path className="onda onda-2" d="M260 300 C 380 250, 420 190, 510 150 S 590 80, 600 60 L600 300 Z" fill="url(#onda-b)" />
-      <path d="M150 300 C 300 255, 335 125, 465 92 S 580 12, 600 2" fill="none" stroke="#e4e8ff" strokeOpacity="0.7" strokeWidth="2" filter="url(#onda-desfoque)" />
-    </svg>
   )
 }

@@ -1,4 +1,4 @@
-// Espelham os modelos Pydantic de backend/api.py.
+// Espelham os modelos Pydantic de backend/src/esquemas.py.
 
 export type Tipo = 'saida' | 'entrada'
 
@@ -81,6 +81,108 @@ export interface Recorrentes {
   possiveis: Recorrente[]
   parcelas: Parcela[]
   alertas: string[]
+  total_assinaturas: number
+  total_contas_fixas: number
+  total_restante_parcelas: number
   total_mensal: number
   total_anual: number
+}
+
+export type StatusMes = 'acima' | 'dentro' | 'abaixo' | 'sem_historico'
+
+export interface Situacao {
+  mes: string
+  status: StatusMes
+  total: number
+  normal: number | null
+  faixa_min: number | null
+  faixa_max: number | null
+  meses_comparados: number
+  limite: number | null
+}
+
+export interface Anomalia {
+  tipo: 'duplicada' | 'gasto_avulso' | 'categoria_acima' | 'reajuste' | 'nova_assinatura'
+  descricao: string
+  categoria: string
+  data: string | null
+  valor: number
+  referencia: number | null
+  excesso: number
+  explicacao: string
+}
+
+export interface RelatorioAnomalias {
+  mes: string
+  situacao: Situacao
+  anomalias: Anomalia[]
+}
+
+export interface Previsao {
+  mes: string
+  disponivel: boolean
+  motivo: string | null
+  total: number | null
+  minimo: number | null
+  maximo: number | null
+  recorrentes: number | null
+  parcelas: number | null
+  variavel: number | null
+  modelo: string | null
+  erro_medio: number | null
+  erro_percentual: number | null
+  erro_repetir_ultimo_mes: number | null
+  meses_testados: number
+}
+
+export interface VariacaoCategoria {
+  categoria: string
+  antes: number
+  depois: number
+  diferenca: number
+  compras_antes: number
+  compras_depois: number
+  efeito_quantidade: number
+  efeito_preco: number
+}
+
+export interface Variacao {
+  mes: string
+  comparado_com: string
+  total_antes: number
+  total_depois: number
+  diferenca: number
+  percentual: number | null
+  categorias: VariacaoCategoria[]
+  lugares: { descricao: string; antes: number; depois: number; diferenca: number }[]
+}
+
+export interface Simulacao {
+  meses_de_base: string[]
+  gasto_mensal_atual: number
+  gasto_mensal_simulado: number
+  economia_mensal: number
+  economia_anual: number
+}
+
+export interface Aviso {
+  mes: string
+  status: StatusMes
+  assunto: string
+  texto: string
+  conectado: boolean
+  ja_enviado: boolean
+}
+
+export interface ResultadoAviso {
+  enviado: boolean
+  motivo: 'gmail_desconectado' | 'sem_historico' | 'ja_enviado' | null
+  mes: string
+  status: StatusMes
+}
+
+export interface EstadoApp {
+  demo: boolean
+  chat: boolean
+  gmail: boolean
 }

@@ -1,33 +1,9 @@
-import type { Resumo, Transacao } from './types'
-
-// Os números dos quatro cards do topo, calculados fora da tela para poderem ser testados.
+import type { Transacao } from './types'
 
 /** Um mês com lançamentos em menos dias que isso provavelmente veio de um extrato parcial. */
 export const DIAS_MES_COMPLETO = 20
 
-export type Comparacao =
-  | { tipo: 'pct'; valor: number }
-  | { tipo: 'sem-anterior' }
-  | { tipo: 'anterior-incompleto' }
-  | { tipo: 'atual-em-andamento' }
-
-export interface Indicadores {
-  total: number
-  variacaoTotal: Comparacao
-  serieTotal: number[]
-  maior?: { categoria: string; valor: number; pct: number }
-  serieMaior: number[]
-  quantidade: number
-  saidas: number
-  entradas: number
-  serieQuantidade: number[]
-  mediaPorDia: number
-  variacaoMedia: Comparacao
-  seriePorDia: number[]
-}
-
 const dia = (data: string) => Number(data.slice(8, 10))
-const ehGasto = (t: Transacao) => t.tipo === 'saida' && t.categoria !== 'Transferências'
 
 /** Dias cobertos pelo extrato: do primeiro ao último dia com lançamento, inclusive. */
 export function diasCobertos(transacoes: Transacao[]): number {
@@ -36,60 +12,33 @@ export function diasCobertos(transacoes: Transacao[]): number {
   return Math.max(...dias) - Math.min(...dias) + 1
 }
 
-function porcentagem(atual: number, anterior: number): Comparacao {
-  return { tipo: 'pct', valor: Math.round((100 * (atual - anterior)) / anterior) }
+export const mesParcial = (transacoes?: Transacao[]) =>
+  !!transacoes?.length && diasCobertos(transacoes) < DIAS_MES_COMPLETO
+
+export interface DiaDoMes {
+  dia: number
+  total: number
+  compras: number
+  /** 0 = sem gasto; 1 a 4 = do mais leve ao mais pesado. */
+  nivel: 0 | 1 | 2 | 3 | 4
 }
 
-export function indicadores(resumo: Resumo, transacoes: Transacao[], transacoesAnteriores?: Transacao[]): Indicadores {
-  const indice = resumo.evolucao.findIndex((m) => m.mes === resumo.mes)
-  const ate = resumo.evolucao.slice(0, indice + 1).slice(-6)
-  const anterior = indice > 0 ? resumo.evolucao[indice - 1] : undefined
-
-  const diasAtual = diasCobertos(transacoes)
-  const diasAnterior = transacoesAnteriores ? diasCobertos(transacoesAnteriores) : 0
-  const atualCompleto = diasAtual >= DIAS_MES_COMPLETO
-  const anteriorCompleto = diasAnterior >= DIAS_MES_COMPLETO
-
-  // Médias com o mesmo critério nos dois meses: total dividido pelos dias que o extrato cobre.
-  const mediaPorDia = diasAtual ? resumo.total / diasAtual : 0
-  const mediaAnterior = anterior && diasAnterior ? anterior.total / diasAnterior : 0
-
-  let variacaoTotal: Comparacao
-  let variacaoMedia: Comparacao
-  if (!anterior || anterior.total === 0) {
-    variacaoTotal = variacaoMedia = { tipo: 'sem-anterior' }
-  } else if (!anteriorCompleto) {
-    variacaoTotal = variacaoMedia = { tipo: 'anterior-incompleto' }
-  } else {
-    // O total de um mês pela metade não se compara com um mês inteiro; a média por dia, sim.
-    variacaoTotal = atualCompleto ? porcentagem(resumo.total, anterior.total) : { tipo: 'atual-em-andamento' }
-    variacaoMedia = porcentagem(mediaPorDia, mediaAnterior)
+/** Gasto de cada dia do mês. Os níveis são quartis: uma compra enorme não apaga o resto do mês. */
+export function gastoPorDia(mes: string, transacoes: Transacao[]): { vaziosNoInicio: number; dias: DiaDoMes[] } {
+  const [ano, numero] = mes.split('-').map(Number)
+  const quantos = new Date(ano, numero, 0).getDate()
+  const dias: DiaDoMes[] = Array.from({ length: quantos }, (_, i) => ({ dia: i + 1, total: 0, compras: 0, nivel: 0 }))
+  for (const t of transacoes) {
+    if (t.tipo !== 'saida' || t.categoria === 'Transferências') continue
+    const alvo = dias[dia(t.data) - 1]
+    alvo.total += t.valor
+    alvo.compras += 1
   }
-
-  const maiorCategoria = resumo.por_categoria.find((c) => c.valor > 0)
-  const maior = maiorCategoria && {
-    ...maiorCategoria,
-    pct: resumo.total > 0 ? Math.round((100 * maiorCategoria.valor) / resumo.total) : 0,
+  const ordenados = dias.filter((d) => d.total > 0).map((d) => d.total).sort((a, b) => a - b)
+  for (const d of dias) {
+    if (d.total === 0) continue
+    const abaixo = ordenados.filter((v) => v < d.total).length
+    d.nivel = (Math.min(3, Math.floor((4 * abaixo) / ordenados.length)) + 1) as DiaDoMes['nivel']
   }
-
-  // Séries diárias, do primeiro ao último dia com lançamento.
-  const primeiro = transacoes.length ? Math.min(...transacoes.map((t) => dia(t.data))) : 1
-  const dias = Array.from({ length: diasAtual }, (_, i) => primeiro + i)
-  const gastos = transacoes.filter(ehGasto)
-  const saidas = transacoes.filter((t) => t.tipo === 'saida').length
-
-  return {
-    total: resumo.total,
-    variacaoTotal,
-    serieTotal: ate.map((m) => m.total),
-    maior,
-    serieMaior: maior ? ate.map((m) => m.por_categoria[maior.categoria] ?? 0) : [],
-    quantidade: transacoes.length,
-    saidas,
-    entradas: transacoes.length - saidas,
-    serieQuantidade: dias.map((d) => transacoes.filter((t) => dia(t.data) === d).length),
-    mediaPorDia,
-    variacaoMedia,
-    seriePorDia: dias.map((d) => gastos.filter((t) => dia(t.data) === d).reduce((s, t) => s + t.valor, 0)),
-  }
+  return { vaziosNoInicio: new Date(ano, numero - 1, 1).getDay(), dias }
 }
